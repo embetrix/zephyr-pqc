@@ -5,14 +5,17 @@ The library is pinned as a Git submodule in `external/leancrypto`.
 
 ## Setup
 
-Requires west, a Python virtual environment, and a Zephyr SDK.
+Requires Python 3 and a Zephyr SDK.
 Set `ZEPHYR_SDK_INSTALL_DIR` to the SDK location. Start outside an existing west workspace:
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install west
 git clone --recurse-submodules https://github.com/embetrix/zephyr-pqc
 west init -l zephyr-pqc
 west update
-python3 -m pip install -r zephyr/scripts/requirements.txt
+python -m pip install -r zephyr/scripts/requirements.txt
 cd zephyr-pqc
 ```
 
