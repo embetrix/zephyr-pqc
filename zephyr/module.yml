@@ -5,6 +5,8 @@ name: leancrypto
 build:
   cmake: .
   kconfig: Kconfig
+tests:
+  - tests/crypto/leancrypto
 security:
   external-references:
     - pkg:github/smuellerDD/leancrypto@v1.9.1
