@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com>
+# SPDX-License-Identifier: Apache-2.0
+
+manifest:
+  version: "0.13"
+  projects:
+    - name: zephyr
+      url: https://github.com/zephyrproject-rtos/zephyr
+      revision: v4.5.0
+      import:
+        name-allowlist:
+          - cmsis
+          - cmsis_6
+          - hal_stm32
+          - picolibc
+  self:
+    path: zephyr-pqc

@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[submodule "external/leancrypto"]
+	path = external/leancrypto
+	url = https://github.com/smuellerDD/leancrypto.git

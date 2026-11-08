@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com>
+# SPDX-License-Identifier: Apache-2.0
+
+name: leancrypto
+build:
+  cmake: .
+  kconfig: Kconfig
+security:
+  external-references:
+    - pkg:github/smuellerDD/leancrypto@v1.9.1
