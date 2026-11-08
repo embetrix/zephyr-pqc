@@ -1,0 +1,39 @@
+# zephyr-pqc
+
+LeanCrypto for Zephyr: ML-KEM-512/768/1024 and ML-DSA-44/65/87.
+The library is pinned as a Git submodule in `external/leancrypto`.
+
+## Setup
+
+Requires west, a Python virtual environment, and a Zephyr SDK.
+Set `ZEPHYR_SDK_INSTALL_DIR` to the SDK location. Start outside an existing west workspace:
+
+```bash
+git clone --recurse-submodules https://github.com/embetrix/zephyr-pqc
+west init -l zephyr-pqc
+west update
+python3 -m pip install -r zephyr/scripts/requirements.txt
+cd zephyr-pqc
+```
+
+## Build and flash
+
+All six algorithms and their tests on STM32F769I Discovery:
+
+```bash
+west build -p always -b stm32f769i_disco tests/crypto/leancrypto \
+  -d build/combined -- -DEXTRA_CONF_FILE=combined.conf
+west flash -d build/combined --runner openocd
+minicom -D /dev/ttyACM0 -b 115200
+```
+
+Press RESET to see test results, buffer sizes, stack peaks, and timings.
+
+[Testing and footprint measurements](tests/crypto/leancrypto/README.rst) ·
+[Application API](docs/api.rst)
+
+## License
+
+Integration: [Apache-2.0](LICENSES/Apache-2.0.txt).
+LeanCrypto: [upstream licenses](external/leancrypto/LICENSE).
+NIST vectors: [NIST-Software](LICENSES/NIST-Software.txt).

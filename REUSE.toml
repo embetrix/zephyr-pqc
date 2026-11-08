@@ -7,3 +7,8 @@ version = 1
 path = "tests/crypto/leancrypto/acvp/src/vectors.h"
 SPDX-License-Identifier = "NIST-Software"
 SPDX-FileCopyrightText = "National Institute of Standards and Technology"
+
+[[annotations]]
+path = "README.md"
+SPDX-License-Identifier = "Apache-2.0"
+SPDX-FileCopyrightText = "2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com>"
