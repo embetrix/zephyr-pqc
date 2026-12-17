@@ -65,5 +65,5 @@ integration.
 ## License
 
 Integration: [Apache-2.0](LICENSES/Apache-2.0.txt).
-LeanCrypto: [upstream licenses](external/leancrypto/LICENSE).
+LeanCrypto: [BSD-3-Clause](https://github.com/smuellerDD/leancrypto/blob/v1.9.1/LICENSE.bsd).
 NIST vectors: [NIST-Software](LICENSES/NIST-Software.txt).
