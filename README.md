@@ -30,7 +30,7 @@ west flash -d build/combined --runner openocd
 minicom -D /dev/ttyACM0 -b 115200
 ```
 
-Press RESET to see test results, buffer sizes, stack peaks, and timings.
+Press RESET to see test results, buffer sizes, stack peaks and timings.
 
 [Testing and footprint measurements](tests/crypto/leancrypto/README.rst) ·
 [Application API](docs/api.rst)

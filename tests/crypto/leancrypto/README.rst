@@ -5,13 +5,13 @@ LeanCrypto tests
 ################
 
 The suite covers all three ML-KEM and ML-DSA parameter sets with known-answer
-vectors, randomized operations, invalid-input rejection, and RNG failure checks.
-KATs compare SHA3-256 digests of upstream vector outputs; deterministic test RNGs
-are confined to the test. STM32 uses its hardware RNG; QEMU uses a test CSPRNG.
+vectors, randomized operations, invalid-input rejection and RNG failure checks.
+KATs compare SHA3-256 digests of upstream vector outputs. Deterministic test RNGs
+are confined to the test. STM32 uses its hardware RNG. QEMU uses a test CSPRNG.
 
 The separate ``crypto.leancrypto.acvp`` scenario checks 30 pinned NIST cases,
 including exact implicit-rejection secrets, plus wrong-key/context and import
-length boundaries. It has its own footprint; see ``acvp/README.rst``.
+length boundaries. It has its own footprint. See ``acvp/README.rst``.
 
 Build and run
 *************
@@ -19,7 +19,7 @@ Build and run
 Run from the zephyr-pqc repository with the west workspace and SDK configured
 as described in the root README.
 
-Build all six parameter sets into one image, flash, and open the console:
+Build all six parameter sets into one image, flash and open the console:
 
 .. code-block:: console
 
@@ -40,10 +40,10 @@ Run all scenarios, including baselines, on the simulator or board:
      -O /tmp/lc-board --device-testing --device-serial /dev/ttyACM0 \
      --west-flash --west-runner openocd -j 1 -i
 
-For Cortex-M build-only validation, replace the device-testing, serial, and
+For Cortex-M build-only validation, replace the device-testing, serial and
 runner options with ``--build-only``. To select one scenario, add
-``-s crypto.leancrypto.combined``, ``-s crypto.leancrypto.ml_kem_768``, or
-``-s crypto.leancrypto.ml_dsa_44``; substitute the desired parameter set.
+``-s crypto.leancrypto.combined``, ``-s crypto.leancrypto.ml_kem_768`` or
+``-s crypto.leancrypto.ml_dsa_44``. Substitute the desired parameter set.
 
 Twister saves serial output in each scenario's ``handler.log``:
 
@@ -51,7 +51,7 @@ Twister saves serial output in each scenario's ``handler.log``:
 
    rg --no-heading 'LC_' /tmp/lc-board -g handler.log
 
-``LC_BUFFERS`` reports caller storage, ``LC_STACK`` stack peaks and budgets, and
+``LC_BUFFERS`` reports caller storage, ``LC_STACK`` stack peaks and budgets and
 ``LC_TIME`` operation durations. Linker FLASH/RAM totals are in ``build.log``.
 
 Measurement
@@ -60,32 +60,32 @@ Measurement
 Each operation runs in a dedicated worker thread. The controller joins it and
 queries ``k_thread_stack_space_get()``. Recreating the thread with
 ``CONFIG_INIT_STACKS=y`` paints the stack afresh for the next operation. Peaks
-include library scratch, RNG calls, and worker overhead; output checking and
+include library scratch, RNG calls and worker overhead. Output checking and
 logging run outside the worker.
 
-ML-KEM tests reserve 24576 usable stack bytes; ML-DSA and combined tests reserve
+ML-KEM tests reserve 24576 usable stack bytes. ML-DSA and combined tests reserve
 163840. STM32 and MPS2 add 64 guard bytes. The combined test shares one worker
 stack across all six suites. These are measured peaks, not worst-case bounds.
 
-Timing surrounds the API call and includes interrupts, RNG waits, and counter
-read overhead. Measurements are single observations; signing time varies with
+Timing surrounds the API call and includes interrupts, RNG waits and counter
+read overhead. Measurements are single observations. Signing time varies with
 rejection sampling. QEMU timing is simulated, not hardware performance.
 
 ``LC_MEM_ON_HEAP`` is disabled and reserved heap capacity is zero. Heap relocation
 and peak heap usage were not evaluated. Static RAM totals already include caller
-buffers, full reserved stacks, guards, and kernel/test state: do not add measured
+buffers, full reserved stacks, guards and kernel/test state: do not add measured
 stack peaks or buffer sizes again.
 
-Baselines retain the same harness, console, CSPRNG, caller buffers, and stack
-budget with LeanCrypto disabled. Flash deltas include library, adapter, and
+Baselines retain the same harness, console, CSPRNG, caller buffers and stack
+budget with LeanCrypto disabled. Flash deltas include library, adapter and
 additional test/vector code. They are not library-only sizes or additive costs.
 
 Standalone validation
 *********************
 
-November 8, 2026: the combined, combined-baseline, and ACVP scenarios passed
+November 8, 2026: the combined, combined-baseline and ACVP scenarios passed
 38/38 cases on both MPS2/AN385 QEMU and STM32F769I Discovery. Builds used the
-unmodified Zephyr revision ``c4b2cc1d85e2``, SDK 1.0.1 / GNU Arm 14.3.0, and
+unmodified Zephyr revision ``c4b2cc1d85e2``, SDK 1.0.1 / GNU Arm 14.3.0 and
 normal west module discovery without extra-module overrides.
 
 .. csv-table:: Standalone STM32 Twister images (bytes)
@@ -96,7 +96,7 @@ normal west module discovery without extra-module overrides.
    ACVP, 196224, 191616
 
 Combined minus baseline is 49300 FLASH and 128 static RAM bytes. These RAM
-figures already include reserved stacks and caller buffers; heap capacity is
+figures already include reserved stacks and caller buffers. Heap capacity is
 zero. The combined signing peak was 123888 bytes within the 163840-byte usable
 worker stack. ACVP's maximum was 123872 bytes with the same stack budget.
 
@@ -108,7 +108,7 @@ Original integration measurements, November 8, 2026: Zephyr ``c4b2cc1d85e2`` plu
 ``CONFIG_SIZE_OPTIMIZATIONS=y``. All sizes are bytes.
 
 The 14 individual/coexistence scenarios passed on STM32F769I Discovery and QEMU.
-The combined image passed all 18 cases on both targets; its baseline passed in
+The combined image passed all 18 cases on both targets. Its baseline passed in
 QEMU and was built, but not run, on STM32. The full QEMU run passed 16 scenarios
 and 78 cases.
 
@@ -161,7 +161,7 @@ The largest combined peak was 123888 bytes, leaving 39952 usable bytes untouched
    Combined, 42976 / 92268 / +49292, 214336 / 214464 / +128
 
 STM32 images use zero DTCM. The combined totals above are direct ``west build``
-results. Its Twister image used 92392 FLASH bytes and 214464 RAM bytes; the run
+results. Its Twister image used 92392 FLASH bytes and 214464 RAM bytes. The run
 identifier adds flash overhead. The board has 2097152 FLASH and 393216 RAM bytes.
 
 .. csv-table:: MPS2/AN385 QEMU linker usage: baseline / functional image / delta
@@ -183,9 +183,9 @@ Reproduce the combined baseline:
      -DCONFIG_TEST_LEANCRYPTO_BASELINE=y -DCONFIG_TEST_LEANCRYPTO_ALL=y
 
 Individual baseline scenarios are ``crypto.leancrypto.baseline`` (ML-KEM-768),
-``crypto.leancrypto.baseline_{512,1024}``, and
+``crypto.leancrypto.baseline_{512,1024}`` and
 ``crypto.leancrypto.baseline_ml_dsa_{44,65,87}``. ``all_enabled`` scenarios call
-only one parameter set; use ``combined`` to retain and exercise all six.
+only one parameter set. Use ``combined`` to retain and exercise all six.
 
 For symbol breakdowns, run ``west build -d <scenario-build-dir> -t rom_report``
-and ``-t ram_report``. Compare matching target, toolchain, and configuration.
+and ``-t ram_report``. Compare matching target, toolchain and configuration.

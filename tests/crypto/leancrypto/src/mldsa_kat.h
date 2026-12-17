@@ -9,8 +9,8 @@
 /*
  * LeanCrypto 65eb4e7e84e3a5499460a66b1623ccf6c59628b1:
  * ml-dsa/tests/dilithium_pure_rejection_vectors_{44,65,87}.h, first vector.
- * Python hashlib SHA3-256 digests cover the published pk, sk, and signature.
- * The vector uses pure ML-DSA, an empty context, and deterministic signing.
+ * Python hashlib SHA3-256 digests cover the published pk, sk and signature.
+ * The vector uses pure ML-DSA, an empty context and deterministic signing.
  */
 
 #if TEST_DSA_BITS == 44

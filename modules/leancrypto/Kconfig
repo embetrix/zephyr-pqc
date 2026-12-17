@@ -10,7 +10,7 @@ menuconfig LEANCRYPTO
 	help
 	  Enable the portable LeanCrypto API. Enable CSPRNG_NEEDED and a
 	  cryptographically secure entropy source on the target platform.
-	  No PSA, TLS, or bootloader integration is provided.
+	  No PSA, TLS or bootloader integration is provided.
 
 if LEANCRYPTO
 

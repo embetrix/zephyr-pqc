@@ -8,7 +8,7 @@
 
 #include <zephyr/kernel.h>
 
-/* Suites run sequentially; every operation recreates and joins this worker. */
+/* Suites run sequentially. Every operation recreates and joins this worker. */
 K_THREAD_STACK_DECLARE(test_operation_stack, CONFIG_TEST_LEANCRYPTO_STACK_SIZE);
 extern struct k_thread test_operation_thread;
 

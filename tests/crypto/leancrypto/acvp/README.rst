@@ -5,17 +5,17 @@ Independent ACVP regression tests
 #################################
 
 The two ztests execute 30 NIST cases across all six parameter sets and additional
-wrong-key, wrong-context, 256-byte context, and short/long import checks.
-ML-DSA cases include deterministic and randomized signing, altered messages, and
+wrong-key, wrong-context, 256-byte context and short/long import checks.
+ML-DSA cases include deterministic and randomized signing, altered messages and
 malformed hints. ML-KEM decapsulation compares the exact published shared secret
 for valid and modified ciphertexts. Large generated outputs are checked against
 SHA3-256 digests computed with Python's ``hashlib`` from NIST's expected bytes.
 
 Each cryptographic operation uses a freshly initialized 160 KiB worker stack.
-``LC_ACVP`` records its case ID, result, stack peak, caller buffers, and time.
+``LC_ACVP`` records its case ID, result, stack peak, caller buffers and time.
 The heap capacity is zero. Caller buffers and the reserved worker stack are
-already included in linker RAM totals. This scenario has no matching baseline;
-use the parent suite for the documented image-delta comparisons.
+already included in linker RAM totals. This scenario has no matching baseline.
+Use the parent suite for the documented image-delta comparisons.
 
 Run on MPS2/AN385 QEMU:
 
@@ -38,7 +38,7 @@ Vector source
 NIST ACVP-Server revision ``975de31eb83d87039ec88934fdc47d8c312b892d``, under
 ``gen-val/json-files``: ML-KEM keyGen/encapDecap (FIPS203) and ML-DSA
 keyGen/sigGen/sigVer (FIPS204). Generated entries retain the source name,
-``tgId``, and ``tcId``. See the `pinned NIST corpus`_.
+``tgId`` and ``tcId``. See the `pinned NIST corpus`_.
 
 To regenerate, save each directory's ``internalProjection.json`` as
 ``<directory-name>.json`` in one directory, then run:

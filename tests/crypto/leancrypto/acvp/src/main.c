@@ -42,7 +42,7 @@ struct vector {
 
 #include "vectors.h"
 
-/* Shared by sequential cases; the worker is recreated before every operation. */
+/* Shared by sequential cases. The worker is recreated before every operation. */
 static K_THREAD_STACK_DEFINE(worker_stack, 160 * 1024);
 
 struct buffers {
