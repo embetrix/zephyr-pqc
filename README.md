@@ -1,12 +1,17 @@
 # zephyr-pqc
 
-LeanCrypto for Zephyr: ML-KEM-512/768/1024 and ML-DSA-44/65/87.
-The library is pinned as a Git submodule in `external/leancrypto`.
+Bringing post-quantum cryptography to Zephyr using [LeanCrypto](https://github.com/smuellerDD/leancrypto).
+
+| Algorithm | Supported parameter sets | Purpose | Standard |
+| --- | --- | --- | --- |
+| ML-KEM | 512, 768, 1024 | Key encapsulation | [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) |
+| ML-DSA | 44, 65, 87 | Digital signatures | [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) |
 
 ## Setup
 
-Requires Python 3 and a Zephyr SDK.
-Set `ZEPHYR_SDK_INSTALL_DIR` to the SDK location. Start outside an existing west workspace:
+- Install Python 3 and the Zephyr SDK.
+- Set `ZEPHYR_SDK_INSTALL_DIR` to the SDK path.
+- Run these commands outside an existing west workspace:
 
 ```bash
 python3 -m venv .venv
@@ -21,7 +26,9 @@ cd zephyr-pqc
 
 ## Build and flash
 
-All six algorithms and their tests on STM32F769I Discovery:
+Build and test all six parameter sets on either board.
+
+### STM32F769I Discovery
 
 ```bash
 west build -p always -b stm32f769i_disco tests/crypto/leancrypto \
