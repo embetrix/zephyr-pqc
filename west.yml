@@ -11,6 +11,7 @@ manifest:
         name-allowlist:
           - cmsis
           - cmsis_6
+          - hal_nxp
           - hal_stm32
           - picolibc
   self:

@@ -32,6 +32,26 @@ minicom -D /dev/ttyACM0 -b 115200
 
 Press RESET to see test results, buffer sizes, stack peaks and timings.
 
+### NXP FRDM-MCXN947
+
+Targets standalone CPU0. Requires NXP LinkServer for flashing.
+
+```bash
+west build -p always -b frdm_mcxn947/mcxn947/cpu0 tests/crypto/leancrypto \
+  -d build/frdm-mcxn947 -- -DEXTRA_CONF_FILE=combined.conf
+west flash -d build/frdm-mcxn947 --runner linkserver
+minicom -D /dev/ttyACM0 -b 115200
+```
+
+This target uses Zephyr's ELS entropy backend through its secure random API.
+Run `west update` in existing workspaces to fetch the added `hal_nxp`
+dependency. CPU1 and the non-secure TF-M target are not configured by this
+integration.
+
+> **Warning:** Zephyr v4.5.0's MCXN947 RNG backend uses non-cryptographic
+> PRNG output. Use this board configuration for testing only until the
+> upstream backend is fixed.
+
 [Testing and footprint measurements](tests/crypto/leancrypto/README.rst) ·
 [Application API](docs/api.rst)
 

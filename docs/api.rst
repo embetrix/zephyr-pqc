@@ -26,6 +26,10 @@ sets are independently selectable through ``CONFIG_LEANCRYPTO_ML_KEM_512``,
 ``CONFIG_LEANCRYPTO_ML_KEM_1024`` and ``CONFIG_LEANCRYPTO_ML_DSA_{44,65,87}``.
 Disable ``CONFIG_LEANCRYPTO_ML_KEM_768`` for a signature-only build.
 
+The ``frdm_mcxn947/mcxn947/cpu0`` configuration is for testing only.
+Its Zephyr ELS backend uses non-cryptographic PRNG output.
+See the `RNG warning <../README.md#nxp-frdm-mcxn947>`_.
+
 The build selects portable C with assembly, upstream runtime self-tests,
 XDRBG and hybrid algorithms disabled. Randomness comes from Zephyr.
 

@@ -10,11 +10,13 @@ common:
     - qemu_cortex_m3
     - nucleo_f429zi
     - stm32f769i_disco
+    - frdm_mcxn947/mcxn947/cpu0
   integration_platforms:
     - mps2/an385
     - qemu_cortex_m3
     - nucleo_f429zi
     - stm32f769i_disco
+    - frdm_mcxn947/mcxn947/cpu0
   harness: ztest
   timeout: 120
   min_ram: 64
@@ -85,9 +87,11 @@ tests:
     platform_allow:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     integration_platforms:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     min_ram: 256
     timeout: 180
     extra_configs:
@@ -102,9 +106,11 @@ tests:
     platform_allow:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     integration_platforms:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     min_ram: 256
     timeout: 180
     extra_configs:
@@ -119,9 +125,11 @@ tests:
     platform_allow:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     integration_platforms:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     min_ram: 256
     timeout: 180
     extra_configs:
@@ -136,9 +144,11 @@ tests:
     platform_allow:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     integration_platforms:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     min_ram: 256
     timeout: 180
     extra_configs:
@@ -153,9 +163,11 @@ tests:
     platform_allow:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     integration_platforms:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     min_ram: 256
     timeout: 180
     extra_configs:
@@ -170,9 +182,11 @@ tests:
     platform_allow:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     integration_platforms:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     min_ram: 256
     timeout: 180
     extra_configs:
@@ -187,9 +201,11 @@ tests:
     platform_allow:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     integration_platforms:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     min_ram: 256
     timeout: 180
     extra_configs:
@@ -203,9 +219,11 @@ tests:
     platform_allow:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     integration_platforms:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     min_ram: 256
     timeout: 300
     testcases:
@@ -232,9 +250,11 @@ tests:
     platform_allow:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     integration_platforms:
       - mps2/an385
       - stm32f769i_disco
+      - frdm_mcxn947/mcxn947/cpu0
     min_ram: 256
     timeout: 300
     testcases:

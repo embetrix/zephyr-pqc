@@ -26,6 +26,13 @@ Run on MPS2/AN385 QEMU:
 For STM32F769I Discovery, use ``-p stm32f769i_disco`` and add
 ``--device-testing --device-serial /dev/ttyACM0 --west-flash --west-runner openocd``.
 
+For FRDM-MCXN947 CPU0, use ``-p frdm_mcxn947/mcxn947/cpu0`` with
+``--device-testing --device-serial /dev/ttyACM0 --west-flash --west-runner linkserver``.
+Install NXP LinkServer and select the MCU-Link serial device on your host.
+The ELS backend is for testing only. See the
+`RNG warning <../../../../README.md#nxp-frdm-mcxn947>`_.
+ACVP vectors use their prescribed deterministic random inputs.
+
 On STM32F769I Discovery with SDK 1.0.1 / GNU Arm 14.3.0, the scenario passed
 on November 8, 2026. The Twister image used 196256 FLASH and 191616 RAM bytes,
 including the 163904-byte worker reservation and 16746-byte caller buffers.

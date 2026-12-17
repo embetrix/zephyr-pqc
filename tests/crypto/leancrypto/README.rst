@@ -8,6 +8,8 @@ The suite covers all three ML-KEM and ML-DSA parameter sets with known-answer
 vectors, randomized operations, invalid-input rejection and RNG failure checks.
 KATs compare SHA3-256 digests of upstream vector outputs. Deterministic test RNGs
 are confined to the test. STM32 uses its hardware RNG. QEMU uses a test CSPRNG.
+FRDM-MCXN947 uses a non-cryptographic ELS backend for testing only.
+See the `RNG warning <../../../README.md#nxp-frdm-mcxn947>`_.
 
 The separate ``crypto.leancrypto.acvp`` scenario checks 30 pinned NIST cases,
 including exact implicit-rejection secrets, plus wrong-key/context and import
@@ -30,6 +32,18 @@ Build all six parameter sets into one image, flash and open the console:
 
 Press RESET to run all 18 cases. Close Minicom before using Twister.
 
+For FRDM-MCXN947, use the standalone secure CPU0 target:
+
+.. code-block:: console
+
+   west build -b frdm_mcxn947/mcxn947/cpu0 tests/crypto/leancrypto \
+     -d build/frdm-mcxn947 -- -DEXTRA_CONF_FILE=combined.conf
+   west flash -d build/frdm-mcxn947 --runner linkserver
+
+The runner requires NXP LinkServer. The MCU-Link console uses 115200 baud.
+Select its serial device on your host.
+All six parameter sets, baselines and ACVP are enabled for this target.
+
 Run all scenarios, including baselines, on the simulator or board:
 
 .. code-block:: console
@@ -39,6 +53,9 @@ Run all scenarios, including baselines, on the simulator or board:
    west twister -p stm32f769i_disco -T tests/crypto/leancrypto \
      -O /tmp/lc-board --device-testing --device-serial /dev/ttyACM0 \
      --west-flash --west-runner openocd -j 1 -i
+
+For FRDM-MCXN947 device testing, substitute
+``-p frdm_mcxn947/mcxn947/cpu0`` and ``--west-runner linkserver``.
 
 For Cortex-M build-only validation, replace the device-testing, serial and
 runner options with ``--build-only``. To select one scenario, add
@@ -64,8 +81,9 @@ include library scratch, RNG calls and worker overhead. Output checking and
 logging run outside the worker.
 
 ML-KEM tests reserve 24576 usable stack bytes. ML-DSA and combined tests reserve
-163840. STM32 and MPS2 add 64 guard bytes. The combined test shares one worker
-stack across all six suites. These are measured peaks, not worst-case bounds.
+163840. STM32, FRDM-MCXN947 and MPS2 add 64 guard bytes. The combined test
+shares one worker stack across all six suites. These are measured peaks,
+not worst-case bounds.
 
 Timing surrounds the API call and includes interrupts, RNG waits and counter
 read overhead. Measurements are single observations. Signing time varies with
@@ -82,6 +100,28 @@ additional test/vector code. They are not library-only sizes or additive costs.
 
 Standalone validation
 *********************
+
+December 17, 2026: all 17 scenarios built for
+``frdm_mcxn947/mcxn947/cpu0`` using Zephyr ``v4.5.0``, its pinned HAL
+dependencies and SDK 1.0.1 / GNU Arm 14.3.0. Validation used isolated
+source exports and an explicit ``ZEPHYR_MODULES`` list. Every generated
+configuration enabled ``ENTROPY_NXP_ELS_TRNG`` and
+``HARDWARE_DEVICE_CS_GENERATOR``, with test random generators disabled.
+
+On the connected FRDM-MCXN947T, combined, combined-baseline and ACVP passed
+38/38 ztests. ACVP covered all 30 pinned vector cases. The combined image
+was restored and passed again. Programming used pyOCD 0.47.0 with the
+``mcxn947t`` target and NXP MCXN947T DFP 26.09.00. This pack's reset/halt
+sequence stopped inside the running application. Programming required
+clearing its volatile MPU, SysTick and stack-limit state before loading
+``zephyr.bin`` at physical flash address zero. LinkServer was not tested.
+
+.. csv-table:: FRDM-MCXN947 CPU0 images (bytes)
+   :header: "Scenario", "FLASH", "Static RAM"
+
+   Combined (direct build), 100004, 213312
+   Combined baseline (Twister), 51172, 213248
+   ACVP (Twister), 203940, 190464
 
 November 8, 2026: the combined, combined-baseline and ACVP scenarios passed
 38/38 cases on both MPS2/AN385 QEMU and STM32F769I Discovery. Builds used the
