@@ -41,14 +41,19 @@ Press RESET to see test results, buffer sizes, stack peaks and timings.
 
 ### NXP FRDM-MCXN947
 
-Targets standalone CPU0. Requires NXP LinkServer for flashing.
+Targets standalone CPU0. Flashing tested on FRDM-MCXN947T with pyOCD.
+The helper applies the reset workaround needed by this board's device pack.
 
 ```bash
 west build -p always -b frdm_mcxn947/mcxn947/cpu0 tests/crypto/leancrypto \
   -d build/frdm-mcxn947 -- -DEXTRA_CONF_FILE=combined.conf
-west flash -d build/frdm-mcxn947 --runner linkserver
+python -m pip install pyocd==0.47.0
+python -m pyocd pack install mcxn947t
+python scripts/flash_mcxn947t.py build/frdm-mcxn947/zephyr/zephyr.bin
 minicom -D /dev/ttyACM0 -b 115200
 ```
+
+Press RESET to see test results.
 
 This target uses Zephyr's ELS entropy backend through its secure random API.
 Run `west update` in existing workspaces to fetch the added `hal_nxp`
