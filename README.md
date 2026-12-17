@@ -20,8 +20,8 @@ python -m pip install west
 git clone --recurse-submodules https://github.com/embetrix/zephyr-pqc
 west init -l zephyr-pqc
 west update
-python -m pip install -r zephyr/scripts/requirements.txt
-cd zephyr-pqc
+python -m pip install -r "$(west topdir)/zephyr/scripts/requirements.txt"
+cd "$(west topdir)/zephyr-pqc"
 ```
 
 ## Build and flash
