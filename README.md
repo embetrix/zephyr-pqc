@@ -167,7 +167,7 @@ Content-type: text/html
 
 ## License
 
-Integration: [Apache-2.0](LICENSES/Apache-2.0.txt).
+Integration: [Apache-2.0](LICENSE).
 LeanCrypto: [BSD-3-Clause][leancrypto-license].
 NIST vectors: [NIST-Software](LICENSES/NIST-Software.txt).
 
