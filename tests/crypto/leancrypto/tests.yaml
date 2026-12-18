@@ -83,6 +83,7 @@ tests:
     testcases:
       - leancrypto_mldsa.known_answer
       - leancrypto_mldsa.random_sign_verify
+      - leancrypto_mldsa.multipart_sign_verify
       - leancrypto_mldsa.random_failure
     platform_allow:
       - mps2/an385
@@ -102,6 +103,7 @@ tests:
     testcases:
       - leancrypto_mldsa.known_answer
       - leancrypto_mldsa.random_sign_verify
+      - leancrypto_mldsa.multipart_sign_verify
       - leancrypto_mldsa.random_failure
     platform_allow:
       - mps2/an385
@@ -121,6 +123,7 @@ tests:
     testcases:
       - leancrypto_mldsa.known_answer
       - leancrypto_mldsa.random_sign_verify
+      - leancrypto_mldsa.multipart_sign_verify
       - leancrypto_mldsa.random_failure
     platform_allow:
       - mps2/an385
@@ -140,6 +143,7 @@ tests:
     testcases:
       - leancrypto_mldsa.known_answer
       - leancrypto_mldsa.random_sign_verify
+      - leancrypto_mldsa.multipart_sign_verify
       - leancrypto_mldsa.random_failure
     platform_allow:
       - mps2/an385
@@ -159,6 +163,7 @@ tests:
     testcases:
       - leancrypto_mldsa.known_answer
       - leancrypto_mldsa.random_sign_verify
+      - leancrypto_mldsa.multipart_sign_verify
       - leancrypto_mldsa.random_failure
     platform_allow:
       - mps2/an385
@@ -178,6 +183,7 @@ tests:
     testcases:
       - leancrypto_mldsa.known_answer
       - leancrypto_mldsa.random_sign_verify
+      - leancrypto_mldsa.multipart_sign_verify
       - leancrypto_mldsa.random_failure
     platform_allow:
       - mps2/an385
@@ -197,6 +203,7 @@ tests:
     testcases:
       - leancrypto_mldsa.known_answer
       - leancrypto_mldsa.random_sign_verify
+      - leancrypto_mldsa.multipart_sign_verify
       - leancrypto_mldsa.random_failure
     platform_allow:
       - mps2/an385
@@ -238,12 +245,15 @@ tests:
       - leancrypto_ml_kem_1024.random_failure
       - leancrypto_ml_dsa_44.known_answer
       - leancrypto_ml_dsa_44.random_sign_verify
+      - leancrypto_ml_dsa_44.multipart_sign_verify
       - leancrypto_ml_dsa_44.random_failure
       - leancrypto_ml_dsa_65.known_answer
       - leancrypto_ml_dsa_65.random_sign_verify
+      - leancrypto_ml_dsa_65.multipart_sign_verify
       - leancrypto_ml_dsa_65.random_failure
       - leancrypto_ml_dsa_87.known_answer
       - leancrypto_ml_dsa_87.random_sign_verify
+      - leancrypto_ml_dsa_87.multipart_sign_verify
       - leancrypto_ml_dsa_87.random_failure
     extra_args: EXTRA_CONF_FILE=combined.conf
   crypto.leancrypto.combined_baseline:
@@ -269,12 +279,15 @@ tests:
       - leancrypto_ml_kem_1024.random_failure
       - leancrypto_ml_dsa_44.known_answer
       - leancrypto_ml_dsa_44.random_sign_verify
+      - leancrypto_ml_dsa_44.multipart_sign_verify
       - leancrypto_ml_dsa_44.random_failure
       - leancrypto_ml_dsa_65.known_answer
       - leancrypto_ml_dsa_65.random_sign_verify
+      - leancrypto_ml_dsa_65.multipart_sign_verify
       - leancrypto_ml_dsa_65.random_failure
       - leancrypto_ml_dsa_87.known_answer
       - leancrypto_ml_dsa_87.random_sign_verify
+      - leancrypto_ml_dsa_87.multipart_sign_verify
       - leancrypto_ml_dsa_87.random_failure
     extra_configs:
       - CONFIG_LEANCRYPTO=n

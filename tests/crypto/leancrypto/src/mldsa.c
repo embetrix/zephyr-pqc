@@ -53,10 +53,14 @@
 #define TEST_SIG_SIZE 4627
 #endif
 
+#define TEST_MESSAGE_MAX 4097
+
 enum operation {
 	KEYGEN,
 	SIGN,
 	VERIFY,
+	SIGN_MULTIPART,
+	VERIFY_MULTIPART,
 };
 
 /* Identical caller-owned storage in the crypto and baseline images. */
@@ -77,6 +81,8 @@ static struct buffers *test_buffers(void)
 struct job {
 	enum operation operation;
 	struct buffers *buffers;
+	const uint8_t *message;
+	size_t message_len;
 	int result;
 	uint32_t cycles;
 	bool deterministic;
@@ -109,6 +115,46 @@ static void check_digest(const uint8_t *data, size_t len, const uint8_t *expecte
 	zassert_ok(lc_hash(lc_sha3_256, data, len, digest));
 	zassert_mem_equal(digest, expected, sizeof(digest));
 }
+
+static int multipart_operation(const struct job *job)
+{
+	struct buffers *b = job->buffers;
+	const struct TEST_DSA(sk) *sk = (const struct TEST_DSA(sk) *)b->sk;
+	const struct TEST_DSA(pk) *pk = (const struct TEST_DSA(pk) *)b->pk;
+	struct TEST_DSA(sig) *sig = (struct TEST_DSA(sig) *)b->sig;
+	bool sign = job->operation == SIGN_MULTIPART;
+	size_t chunk_size = sign ? CONFIG_TEST_LEANCRYPTO_ML_DSA_SIGN_CHUNK_SIZE :
+				   CONFIG_TEST_LEANCRYPTO_ML_DSA_VERIFY_CHUNK_SIZE;
+	int ret;
+
+	LC_DILITHIUM_CTX_ON_STACK(ctx);
+
+	ret = sign ? TEST_DSA(sign_init)(ctx, sk) : TEST_DSA(verify_init)(ctx, pk);
+	if (ret) {
+		goto out;
+	}
+	/* A zero-length update must leave the message unchanged. */
+	ret = sign ? TEST_DSA(sign_update)(ctx, job->message, 0) :
+		     TEST_DSA(verify_update)(ctx, job->message, 0);
+	if (ret) {
+		goto out;
+	}
+	for (size_t offset = 0; offset < job->message_len; offset += chunk_size) {
+		size_t len = MIN(chunk_size, job->message_len - offset);
+
+		ret = sign ? TEST_DSA(sign_update)(ctx, job->message + offset, len) :
+			     TEST_DSA(verify_update)(ctx, job->message + offset, len);
+		if (ret) {
+			goto out;
+		}
+	}
+	ret = sign ? TEST_DSA(sign_final)(sig, ctx, sk,
+					job->deterministic ? NULL : lc_seeded_rng) :
+		     TEST_DSA(verify_final)(sig, ctx, pk);
+out:
+	TEST_DSA(ctx_zero)(ctx);
+	return ret;
+}
 #endif
 
 static void operation_entry(void *arg, void *unused1, void *unused2)
@@ -130,27 +176,36 @@ static void operation_entry(void *arg, void *unused1, void *unused2)
 		break;
 	case SIGN:
 		job->result = TEST_DSA(sign)((struct TEST_DSA(sig) *)b->sig,
-					     b->message, sizeof(b->message),
+					     job->message, job->message_len,
 					     (const struct TEST_DSA(sk) *)b->sk,
 					     job->deterministic ? NULL : lc_seeded_rng);
 		break;
 	case VERIFY:
 		job->result = TEST_DSA(verify)((const struct TEST_DSA(sig) *)b->sig,
-					       b->message, sizeof(b->message),
+					       job->message, job->message_len,
 					       (const struct TEST_DSA(pk) *)b->pk);
+		break;
+	case SIGN_MULTIPART:
+	case VERIFY_MULTIPART:
+		job->result = multipart_operation(job);
 		break;
 	}
 #endif
 	job->cycles = k_cycle_get_32() - job->cycles;
 }
 
-static int run_operation(enum operation operation, struct buffers *buffers, const char *mode,
-			 bool deterministic)
+static int run_message_operation(enum operation operation, struct buffers *buffers,
+				 const char *mode, bool deterministic,
+				 const uint8_t *message, size_t message_len)
 {
-	static const char *const names[] = {"keygen", "sign", "verify"};
+	static const char *const names[] = {
+		"keygen", "sign", "verify", "sign_multipart", "verify_multipart"
+	};
 	struct job job = {
 		.operation = operation,
 		.buffers = buffers,
+		.message = message,
+		.message_len = message_len,
 		.result = -EINPROGRESS,
 		.deterministic = deterministic,
 	};
@@ -174,6 +229,13 @@ static int run_operation(enum operation operation, struct buffers *buffers, cons
 	       mode, names[operation], job.cycles,
 	       (unsigned long long)k_cyc_to_us_floor64(job.cycles), job.result);
 	return job.result;
+}
+
+static int run_operation(enum operation operation, struct buffers *buffers, const char *mode,
+			 bool deterministic)
+{
+	return run_message_operation(operation, buffers, mode, deterministic,
+				     buffers->message, sizeof(buffers->message));
 }
 
 static void *suite_setup(void)
@@ -208,11 +270,51 @@ ZTEST(TEST_SUITE_NAME, test_known_answer)
 
 	zassert_ok(run_operation(SIGN, buffers, "kat", true));
 	check_digest(buffers->sig, sizeof(buffers->sig), kat_sig);
+	zassert_ok(run_operation(VERIFY_MULTIPART, buffers, "kat", true));
+	zassert_ok(run_operation(SIGN_MULTIPART, buffers, "kat", true));
+	check_digest(buffers->sig, sizeof(buffers->sig), kat_sig);
 	zassert_ok(run_operation(VERIFY, buffers, "kat", true));
 #else
 	zassert_ok(run_operation(KEYGEN, buffers, "baseline", false));
 	zassert_ok(run_operation(SIGN, buffers, "baseline", false));
 	zassert_ok(run_operation(VERIFY, buffers, "baseline", false));
+#endif
+	memset(buffers, 0, sizeof(*buffers));
+}
+
+ZTEST(TEST_SUITE_NAME, test_multipart_sign_verify)
+{
+	struct buffers *buffers = test_buffers();
+#ifndef CONFIG_TEST_LEANCRYPTO_BASELINE
+	/* Cross SHAKE256's 136-byte rate with the configured chunk sizes. */
+	static const size_t lengths[] = {0, 1, 135, 136, 137, 273, 1024, 1536, TEST_MESSAGE_MAX};
+	static uint8_t message[TEST_MESSAGE_MAX];
+	uint8_t expected[32];
+
+	for (size_t i = 0; i < sizeof(message); i++) {
+		message[i] = (uint8_t)i;
+	}
+	zassert_ok(run_operation(KEYGEN, buffers, "multipart", false));
+	for (size_t i = 0; i < ARRAY_SIZE(lengths); i++) {
+		size_t len = lengths[i];
+
+		zassert_ok(run_message_operation(SIGN, buffers, "multipart", true, message, len));
+		zassert_ok(lc_hash(lc_sha3_256, buffers->sig, sizeof(buffers->sig), expected));
+		zassert_ok(run_message_operation(VERIFY_MULTIPART, buffers, "multipart", true,
+						 message, len));
+		zassert_ok(run_message_operation(SIGN_MULTIPART, buffers, "multipart", true,
+						 message, len));
+		check_digest(buffers->sig, sizeof(buffers->sig), expected);
+		zassert_ok(run_message_operation(VERIFY, buffers, "multipart", true, message, len));
+		zassert_ok(run_message_operation(VERIFY_MULTIPART, buffers, "multipart", true,
+						 message, len));
+	}
+	message[sizeof(message) - 1] ^= 1U;
+	zassert_equal(run_message_operation(VERIFY_MULTIPART, buffers, "invalid_chunk", true,
+					    message, sizeof(message)), -EBADMSG);
+#else
+	zassert_ok(run_operation(SIGN_MULTIPART, buffers, "baseline", false));
+	zassert_ok(run_operation(VERIFY_MULTIPART, buffers, "baseline", false));
 #endif
 	memset(buffers, 0, sizeof(*buffers));
 }
@@ -237,11 +339,24 @@ ZTEST(TEST_SUITE_NAME, test_random_sign_verify)
 #endif
 	zassert_ok(run_operation(VERIFY, buffers, "random", false));
 #ifndef CONFIG_TEST_LEANCRYPTO_BASELINE
+	zassert_ok(run_operation(VERIFY_MULTIPART, buffers, "random", false));
+	before = test_csrand_calls;
+#endif
+	zassert_ok(run_operation(SIGN_MULTIPART, buffers, "random", false));
+#ifndef CONFIG_TEST_LEANCRYPTO_BASELINE
+	zassert_true(test_csrand_calls > before, "Multipart signing bypassed sys_csrand_get");
+#endif
+	zassert_ok(run_operation(VERIFY, buffers, "random", false));
+	zassert_ok(run_operation(VERIFY_MULTIPART, buffers, "random", false));
+#ifndef CONFIG_TEST_LEANCRYPTO_BASELINE
 	buffers->message[0] ^= 1U;
 	zassert_true(run_operation(VERIFY, buffers, "invalid_message", false) < 0);
+	zassert_equal(run_operation(VERIFY_MULTIPART, buffers, "invalid_message", false), -EBADMSG);
 	buffers->message[0] ^= 1U;
 	buffers->sig[0] ^= 1U;
 	zassert_true(run_operation(VERIFY, buffers, "invalid_signature", false) < 0);
+	zassert_equal(run_operation(VERIFY_MULTIPART, buffers, "invalid_signature", false),
+		      -EBADMSG);
 #endif
 	memset(buffers, 0, sizeof(*buffers));
 }
@@ -254,6 +369,7 @@ ZTEST(TEST_SUITE_NAME, test_random_failure)
 	const uint8_t zeros[sizeof(out)] = {0};
 	int keygen_result;
 	int sign_result;
+	int multipart_result;
 	int rng_result;
 
 	zassert_ok(run_operation(KEYGEN, buffers, "failure_setup", false));
@@ -261,11 +377,13 @@ ZTEST(TEST_SUITE_NAME, test_random_failure)
 	rng_result = lc_rng_generate(lc_seeded_rng, NULL, 0U, out, sizeof(out));
 	keygen_result = run_operation(KEYGEN, buffers, "rng_failure", false);
 	sign_result = run_operation(SIGN, buffers, "rng_failure", false);
+	multipart_result = run_operation(SIGN_MULTIPART, buffers, "rng_failure", false);
 	test_injected_error = 0;
 	zassert_equal(rng_result, -EIO);
 	zassert_mem_equal(out, zeros, sizeof(out));
 	zassert_equal(keygen_result, -EIO);
 	zassert_equal(sign_result, -EIO);
+	zassert_equal(multipart_result, -EIO);
 	memset(buffers, 0, sizeof(*buffers));
 #endif
 }

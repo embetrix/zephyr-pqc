@@ -43,27 +43,30 @@ config LEANCRYPTO_ML_DSA_44
 	bool "ML-DSA-44"
 	help
 	  Build portable FIPS 204 ML-DSA-44 key generation, signing and
-	  verification. Use lc_seeded_rng for randomized signing backed by
-	  Zephyr's CSPRNG. Caller-owned key and signature buffers and large
-	  stack scratch areas must fit in the target's RAM. Measure the
-	  calling thread's stack usage on the target platform.
+	  verification with one-shot and multipart APIs. Use lc_seeded_rng
+	  for randomized signing backed by Zephyr's CSPRNG. Caller-owned
+	  key and signature buffers and large stack scratch areas must fit
+	  in the target's RAM. Measure the calling thread's stack usage on
+	  the target platform.
 
 config LEANCRYPTO_ML_DSA_65
 	bool "ML-DSA-65"
 	help
 	  Build portable FIPS 204 ML-DSA-65 key generation, signing and
-	  verification. Use lc_seeded_rng for randomized signing backed by
-	  Zephyr's CSPRNG. Caller-owned key and signature buffers and large
-	  stack scratch areas must fit in the target's RAM. Measure the
-	  calling thread's stack usage on the target platform.
+	  verification with one-shot and multipart APIs. Use lc_seeded_rng
+	  for randomized signing backed by Zephyr's CSPRNG. Caller-owned
+	  key and signature buffers and large stack scratch areas must fit
+	  in the target's RAM. Measure the calling thread's stack usage on
+	  the target platform.
 
 config LEANCRYPTO_ML_DSA_87
 	bool "ML-DSA-87"
 	help
 	  Build portable FIPS 204 ML-DSA-87 key generation, signing and
-	  verification. Use lc_seeded_rng for randomized signing backed by
-	  Zephyr's CSPRNG. Caller-owned key and signature buffers and large
-	  stack scratch areas must fit in the target's RAM. Measure the
-	  calling thread's stack usage on the target platform.
+	  verification with one-shot and multipart APIs. Use lc_seeded_rng
+	  for randomized signing backed by Zephyr's CSPRNG. Caller-owned
+	  key and signature buffers and large stack scratch areas must fit
+	  in the target's RAM. Measure the calling thread's stack usage on
+	  the target platform.
 
 endif # LEANCRYPTO

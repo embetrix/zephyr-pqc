@@ -21,6 +21,24 @@ config TEST_LEANCRYPTO_STACK_SIZE
 	default 24576
 	range 16384 262144
 
+config TEST_LEANCRYPTO_ML_DSA_SIGN_CHUNK_SIZE
+	int "ML-DSA multipart signing chunk size (bytes)"
+	depends on TEST_LEANCRYPTO_ML_DSA || TEST_LEANCRYPTO_ALL
+	default 1024
+	range 1 2147483647
+	help
+	  Maximum bytes passed to each signing update in the multipart tests.
+	  The final chunk is shortened to the remaining message length.
+
+config TEST_LEANCRYPTO_ML_DSA_VERIFY_CHUNK_SIZE
+	int "ML-DSA multipart verification chunk size (bytes)"
+	depends on TEST_LEANCRYPTO_ML_DSA || TEST_LEANCRYPTO_ALL
+	default 1536
+	range 1 2147483647
+	help
+	  Maximum bytes passed to each verification update in the multipart
+	  tests. This may differ from the signing chunk size.
+
 choice TEST_LEANCRYPTO_PARAMETER_SET
 	prompt "Parameter set under test"
 	depends on !TEST_LEANCRYPTO_ALL
