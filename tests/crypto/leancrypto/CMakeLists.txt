@@ -9,6 +9,18 @@ project(leancrypto)
 zephyr_include_directories(src)
 target_sources(app PRIVATE src/test_support.c)
 
+# Refresh the revision on incremental builds without recompiling unchanged output.
+add_custom_target(test_build_version
+  COMMAND ${CMAKE_COMMAND}
+    -DAPP_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+    -DOUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/test_build_version.h
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/build_version.cmake
+  BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/test_build_version.h
+  VERBATIM
+)
+add_dependencies(app test_build_version)
+target_include_directories(app PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+
 if(CONFIG_TEST_LEANCRYPTO_ALL)
   target_sources(app PRIVATE src/runner.c)
   foreach(family IN ITEMS kem dsa)

@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "test_support.h"
+#include "test_build_version.h"
 
 K_THREAD_STACK_DEFINE(test_operation_stack, CONFIG_TEST_LEANCRYPTO_STACK_SIZE);
 struct k_thread test_operation_thread;
@@ -15,22 +16,27 @@ static const char *suite_purpose;
 static unsigned int suite_parameter;
 static unsigned int checks_passed;
 static unsigned int checks_run;
+static unsigned int total_passed;
+static unsigned int total_run;
+static unsigned int total_skipped;
+static bool started;
 static bool dsa_context_printed;
 
 void test_suite_start(const char *family, unsigned int parameter, const char *purpose)
 {
-	static bool started;
-
 	suite_family = family;
 	suite_parameter = parameter;
 	suite_purpose = IS_ENABLED(CONFIG_TEST_LEANCRYPTO_BASELINE) ? "baseline" : purpose;
 	checks_passed = 0;
 	checks_run = 0;
 	if (!started) {
-		printk("\nLeanCrypto tests\n");
+		printk("\n=== LeanCrypto test run ===\n");
+		printk("Board: %s | App: %s\n", CONFIG_BOARD_TARGET, TEST_APP_REVISION);
 		printk("Time: max of measured calls. Peak stack: all successful calls, buffers excluded.\n");
 		if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_BASELINE)) {
 			printk("Baseline: random buffer fills only. No cryptography.\n");
+		} else {
+			printk("Checks: reference outputs, valid/altered data and RNG failures.\n");
 		}
 		started = true;
 	}
@@ -41,7 +47,7 @@ void test_suite_start(const char *family, unsigned int parameter, const char *pu
 
 void test_suite_result_print(const char *result)
 {
-	printk("\n%s-%u (%s)  %s (%u/%u passed)\n", suite_family, suite_parameter,
+	printk("\n%s-%u (%s)  %s %u/%u tests\n", suite_family, suite_parameter,
 	       suite_purpose, result, checks_passed, checks_run);
 }
 
@@ -57,6 +63,20 @@ void test_mldsa_context_print(size_t message_bytes, size_t multipart_bytes,
 	       message_bytes, multipart_bytes, sign_chunk, verify_chunk);
 	printk("Other times: maxima across test inputs.\n");
 	dsa_context_printed = true;
+}
+
+void test_report_end_print(const char *result)
+{
+	printk("\nOverall: %s - %u/%u tests", result, total_passed, total_run);
+	if (total_skipped != 0) {
+		printk(" (%u skipped)", total_skipped);
+	}
+	printk("\n");
+	total_passed = 0;
+	total_run = 0;
+	total_skipped = 0;
+	started = false;
+	dsa_context_printed = false;
 }
 
 void test_result_print(const char *result, const char *name)
@@ -75,8 +95,13 @@ void test_result_print(const char *result, const char *name)
 	};
 
 	checks_run++;
+	total_run++;
+	if (strcmp(result, "SKIP") == 0) {
+		total_skipped++;
+	}
 	if (strcmp(result, "PASS") == 0) {
 		checks_passed++;
+		total_passed++;
 		if (!IS_ENABLED(CONFIG_TEST_LEANCRYPTO_VERBOSE)) {
 			return;
 		}

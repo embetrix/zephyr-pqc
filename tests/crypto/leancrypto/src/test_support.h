@@ -23,6 +23,7 @@ struct test_measurement {
 void test_suite_start(const char *family, unsigned int parameter, const char *purpose);
 void test_suite_result_print(const char *result);
 void test_result_print(const char *result, const char *name);
+void test_report_end_print(const char *result);
 void test_mldsa_context_print(size_t message_bytes, size_t multipart_bytes,
 			      size_t comparison_bytes, size_t sign_chunk, size_t verify_chunk);
 void test_measurement_record(struct test_measurement *measurement, uint32_t cycles,
