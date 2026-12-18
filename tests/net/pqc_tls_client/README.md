@@ -34,7 +34,7 @@ build/pqc-tls-host/debug/pqc-tls-host-client \
 
 ## Zephyr native simulator
 
-Follow the [main README's setup and Rust prerequisites](../../../README.md#tls-test).
+Follow the [main README's setup and Rust prerequisites](../../../README.md#tls-13).
 Generate certificates with `python3 scripts/pqc_tls_server.py init` if needed.
 Start the server on loopback:
 

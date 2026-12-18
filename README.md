@@ -48,7 +48,7 @@ python -m pyocd pack install mcxn947t
 > is not suitable for production cryptography.
 
 Choose either the [ML-KEM/ML-DSA tests](#ml-kemml-dsa) or the
-[TLS client](#tls-test) below. Each produces a separate firmware image.
+[TLS client](#tls-13) below. Each produces a separate firmware image.
 Flashing one replaces the other on the board.
 
 ## ML-KEM/ML-DSA
@@ -106,7 +106,7 @@ Overall: PASS - 21/21 tests
 PROJECT EXECUTION SUCCESSFUL
 ```
 
-## TLS test
+## TLS 1.3
 
 Experimental client using AES-128-GCM and Ed25519 certificates.
 On the host PC, install OpenSSL 3.5+, rustup and libclang (`libclang-dev`
