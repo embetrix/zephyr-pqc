@@ -62,16 +62,48 @@ A NULL signing RNG selects deterministic ML-DSA. The adapter clears its RNG
 output on failure and propagates the provider's error. Check operation return
 values before using outputs. Do not replace the global RNG during concurrent use.
 
-Memory and tests
+Multipart ML-DSA
 ****************
+
+All three ML-DSA parameter sets support incremental signing and verification
+with the same configuration. Keep a context alive across ``init``, repeated
+``update`` calls and ``final``. For ML-DSA-44:
+
+.. code-block:: c
+
+   LC_DILITHIUM_CTX_ON_STACK(ctx);
+   int ret = lc_dilithium_44_sign_init(ctx, &secret_key);
+
+   if (!ret) {
+       ret = lc_dilithium_44_sign_update(ctx, first, first_size);
+   }
+   if (!ret) {
+       ret = lc_dilithium_44_sign_update(ctx, second, second_size);
+   }
+   if (!ret) {
+       ret = lc_dilithium_44_sign_final(&signature, ctx, &secret_key,
+                                       lc_seeded_rng);
+   }
+   lc_dilithium_44_ctx_zero(ctx);
+
+Check ``ret`` before using the signature. For verification, use a fresh context
+with ``lc_dilithium_44_verify_init(ctx, &public_key)``, feed the message through
+``lc_dilithium_44_verify_update()`` then call
+``lc_dilithium_44_verify_final(&signature, ctx, &public_key)``. Check each return
+value and zero the context on every exit. Chunk boundaries may differ.
+
+This streams ordinary ML-DSA messages without buffering the whole message.
+It uses the default SHAKE256 context and interoperates with the one-shot API.
+Pass NULL to ``sign_final`` for deterministic signing. Multipart operations
+need no heap but finalization still needs the large ML-DSA scratch stack.
+
+Memory
+******
 
 Callers provide key, ciphertext/signature and shared-secret buffers. Library
 scratch uses the calling thread's stack. ``LC_MEM_ON_HEAP`` is disabled. The
 one-shot operations require no heap. Optional allocating APIs require a configured
 Zephyr system heap.
-
-See `test guide <../tests/crypto/leancrypto/README.rst>`_ for buffer sizes, per-operation
-stack and timing results, image baselines and build/flash commands.
 
 Licensing
 *********
