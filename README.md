@@ -1,5 +1,7 @@
 # zephyr-pqc
 
+<img src="img/zephyr-pqc.png" alt="Zephyr PQC" width="300">
+
 Post-quantum cryptography and hybrid post-quantum TLS 1.3 for Zephyr using
 [LeanCrypto](https://github.com/smuellerDD/leancrypto).
 
