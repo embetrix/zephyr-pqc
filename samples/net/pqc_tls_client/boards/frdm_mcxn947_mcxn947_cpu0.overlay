@@ -1,0 +1,12 @@
+/* SPDX-FileCopyrightText: 2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com> */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/ {
+	chosen {
+		zephyr,entropy = &trng;
+	};
+};
+
+&trng {
+	status = "okay";
+};

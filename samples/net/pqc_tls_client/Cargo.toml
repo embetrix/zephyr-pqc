@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "rustapp"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+log = { version = "0.4", default-features = false }
+zephyr = "0.1.0"
+zephyr-rustls-leancrypto = { path = "../../../modules/rustls-leancrypto" }
+rustls = { version = "=0.23.49", default-features = false, features = ["custom-provider"] }

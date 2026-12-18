@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com>
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "PQC TLS client"
+
+config PQC_TLS_SERVER_ADDR
+	string "Test server IPv4 address"
+	default "127.0.0.1"
+
+config PQC_TLS_SERVER_PORT
+	int "Test server port"
+	default 4433
+	range 1 65535
+
+config PQC_TLS_SERVER_NAME
+	string "Expected certificate hostname"
+	default "pqc.local"
+
+config PQC_TLS_SNTP_SERVER_ADDR
+	string "SNTP server IPv4 address"
+	default "192.168.178.1"
+
+config PQC_TLS_SNTP_SERVER_PORT
+	int "SNTP server port"
+	default 123
+	range 1 65535
+
+config PQC_TLS_SNTP_TIMEOUT_MS
+	int "SNTP query timeout in milliseconds"
+	default 5000
+	range 100 60000
+
+source "Kconfig.zephyr"

@@ -5,6 +5,8 @@ name: leancrypto
 build:
   cmake: .
   kconfig: Kconfig
+samples:
+  - samples
 tests:
   - tests/crypto/leancrypto
 security:
