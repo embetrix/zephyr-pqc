@@ -28,9 +28,7 @@ cd "$(west topdir)/zephyr-pqc"
 
 ## Build and flash
 
-Build and test all six parameter sets on either board.
-Output shows a result and measurement table per algorithm. Set
-`CONFIG_TEST_LEANCRYPTO_VERBOSE=y` for individual checks and operation logs.
+Tests all six parameter sets. Set `CONFIG_TEST_LEANCRYPTO_VERBOSE=y` for details.
 
 ### STM32F769I Discovery
 
