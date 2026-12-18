@@ -31,3 +31,25 @@ To connect to the server started by `scripts/pqc_tls_server.py serve`:
 build/pqc-tls-host/debug/pqc-tls-host-client \
   127.0.0.1:4433 build/pqc-tls-server/ca.der pqc.local
 ```
+
+## Zephyr native simulator
+
+Follow the [main README's setup and Rust prerequisites](../../../README.md#tls-test).
+Generate certificates with `python3 scripts/pqc_tls_server.py init` if needed.
+Start the server on loopback:
+
+```bash
+python3 scripts/pqc_tls_server.py serve
+```
+
+In another terminal, run from the repository root:
+
+```bash
+rustup target add --toolchain stable x86_64-unknown-none
+west build -b native_sim/native/64 samples/net/pqc_tls_client -d build/pqc-tls-native -- \
+  -DPQC_TLS_CA="$PWD/build/pqc-tls-server/ca.der" &&
+build/pqc-tls-native/zephyr/zephyr.exe -rt -stop_at=20
+```
+
+Expect `X25519MLKEM768`, handshake time and `HTTP 200 received`.
+The simulator uses test entropy.
