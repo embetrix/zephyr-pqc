@@ -79,6 +79,33 @@ For either board, open the console and press RESET. Expect all tests to pass:
 minicom -D /dev/ttyACM0 -b 115200
 ```
 
+STM32F769I Discovery output (excerpt):
+
+```text
+Time: max of measured calls. Peak stack: all successful calls, buffers excluded.
+ML-DSA sign/verify: 4096 B, same key, deterministic (1 call per path).
+...
+ML-DSA-65 (signatures)  PASS 4/4 tests
+  Keys: public 1952 B, private 4032 B | signature 3309 B
+  Operation       Msg (B) Max time (ms) Peak stack (B)
+  Key pair              -        55.302          50312
+  Sign               4096       162.153          80880
+  Verify             4096        62.005          47060
+  Sign chunks        4096       162.185          80776
+  Verify chunks      4096        61.820          46956
+...
+ML-KEM-768 (shared secret)  PASS 3/3 tests
+  Keys: public 1184 B, private 2400 B
+  Ciphertext: 1088 B | shared secret: 32 B each (no message input)
+  Operation      Max time (ms) Peak stack (B)
+  Key pair              14.587          10924
+  Create secret         16.258          13820
+  Recover secret        20.460          15132
+...
+Overall: PASS - 21/21 tests
+PROJECT EXECUTION SUCCESSFUL
+```
+
 ## TLS test
 
 Experimental client using AES-128-GCM and Ed25519 certificates.
