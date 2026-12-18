@@ -1,20 +1,17 @@
 # zephyr-pqc
 
-Post-quantum cryptography and a Rustls TLS client for Zephyr using [LeanCrypto](https://github.com/smuellerDD/leancrypto).
+Post-quantum cryptography and hybrid post-quantum TLS 1.3 for Zephyr using
+[LeanCrypto](https://github.com/smuellerDD/leancrypto).
 
-**Choose one firmware build after setup:**
+- ML-KEM 512/768/1024 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final))
+- ML-DSA 44/65/87 ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final))
+- TLS 1.3 ([RFC 9846](https://www.rfc-editor.org/info/rfc9846/)) with
+  `X25519MLKEM768` ([RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html))
 
-- [ML-KEM and ML-DSA tests](#ml-kem-and-ml-dsa-tests): build `tests/crypto/leancrypto` with `combined.conf`
-- [TLS client](#tls-test): build `samples/net/pqc_tls_client`
+## Tested boards
 
-These are separate applications. Flashing one replaces the other on the board.
-
-| Algorithm | Supported parameter sets | Purpose | Standard |
-| --- | --- | --- | --- |
-| ML-KEM | 512, 768, 1024 | Key encapsulation | [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) |
-| ML-DSA | 44, 65, 87 | Digital signatures | [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) |
-
-The experimental TLS client uses `X25519MLKEM768`, AES-128-GCM and Ed25519 certificates.
+- [NXP FRDM-MCXN947T][nxp-board]
+- [STM32F769I Discovery][stm32-board]
 
 ## Setup
 
@@ -41,13 +38,17 @@ python -m pip install pyocd==0.47.0
 python -m pyocd pack install mcxn947t
 ```
 
+> [!WARNING]
 > NXP uses Zephyr v4.5.0's test-only ELS PRNG backend. This board configuration
 > is not suitable for production cryptography.
 
-## ML-KEM and ML-DSA tests
+Choose either the [ML-KEM/ML-DSA tests](#ml-kemml-dsa) or the
+[TLS client](#tls-test) below. Each produces a separate firmware image.
+Flashing one replaces the other on the board.
 
-`combined.conf` combines the six ML-KEM and ML-DSA parameter sets in one test
-image. It does not include TLS. Set `CONFIG_TEST_LEANCRYPTO_VERBOSE=y` for details.
+## ML-KEM/ML-DSA
+
+Runs tests for all six ML-KEM and ML-DSA parameter sets.
 
 ### STM32F769I Discovery
 
@@ -75,8 +76,10 @@ minicom -D /dev/ttyACM0 -b 115200
 
 ## TLS test
 
-Requires OpenSSL 3.5+, rustup and
-libclang (`libclang-dev` on Debian/Ubuntu). Enable the Rust module once.
+Experimental client using AES-128-GCM and Ed25519 certificates.
+On the host PC, install OpenSSL 3.5+, rustup and libclang (`libclang-dev`
+on Debian/Ubuntu).
+Enable the Rust module once.
 If `manifest.project-filter` already has entries, keep them when adding
 `+zephyr-lang-rust`:
 
@@ -89,12 +92,19 @@ rustup toolchain install stable --profile minimal
 ### OpenSSL server on the PC
 
 Connect the board's Ethernet port to the same LAN as the PC. Both boards use
-DHCP and connect to `192.168.178.140:4433`. The client waits for a DHCP address
-before starting SNTP and TLS. If the PC address changes, update
-`CONFIG_PQC_TLS_SERVER_ADDR` in the matching [board configuration](samples/net/pqc_tls_client/boards).
-Allow inbound TCP port 4433 from the LAN through the PC firewall.
+DHCP.
 
-Generate certificates once, then start the server:
+Set these values in your [board configuration][tls-boards], then rebuild:
+
+| Kconfig setting | Value |
+| --- | --- |
+| `CONFIG_PQC_TLS_SERVER_ADDR` | Host PC's LAN IP |
+| `CONFIG_PQC_TLS_SERVER_PORT` | `4433` |
+
+Use the same IP with `--bind` below. Allow TCP port 4433 from the LAN through
+the PC firewall.
+
+Run `init` once to generate certificates, then start the server:
 
 ```bash
 python3 scripts/pqc_tls_server.py init
@@ -103,13 +113,14 @@ python3 scripts/pqc_tls_server.py serve --bind 192.168.178.140
 
 Certificates last 30 days. Only `ca.der` goes into firmware. Keep private keys
 on the PC. Leave the server running and build in another terminal.
+Flash only after the build succeeds.
 
 ### STM32F769I Discovery
 
 ```bash
 rustup target add --toolchain stable thumbv7em-none-eabi
-west build -b stm32f769i_disco samples/net/pqc_tls_client -d build/pqc-tls-stm32 -- \
-  -DPQC_TLS_CA="$PWD/build/pqc-tls-server/ca.der" &&
+west build -b stm32f769i_disco samples/net/pqc_tls_client \
+  -d build/pqc-tls-stm32 -- -DPQC_TLS_CA="$PWD/build/pqc-tls-server/ca.der"
 west flash -d build/pqc-tls-stm32 --runner openocd
 ```
 
@@ -117,8 +128,8 @@ west flash -d build/pqc-tls-stm32 --runner openocd
 
 ```bash
 rustup target add --toolchain stable thumbv8m.main-none-eabi
-west build -b frdm_mcxn947/mcxn947/cpu0 samples/net/pqc_tls_client -d build/pqc-tls-nxp -- \
-  -DPQC_TLS_CA="$PWD/build/pqc-tls-server/ca.der" &&
+west build -b frdm_mcxn947/mcxn947/cpu0 samples/net/pqc_tls_client \
+  -d build/pqc-tls-nxp -- -DPQC_TLS_CA="$PWD/build/pqc-tls-server/ca.der"
 python scripts/flash_mcxn947t.py build/pqc-tls-nxp/zephyr/zephyr.bin
 ```
 
@@ -128,10 +139,25 @@ Open the console and press RESET:
 minicom -D /dev/ttyACM0 -b 115200
 ```
 
-Expect TLS verification, handshake time, the HTTP response and `HTTP 200 received`.
-Both boards query `192.168.178.1:123` through SNTP before TLS. If it fails, they
-use build time plus uptime. Change `CONFIG_PQC_TLS_SNTP_SERVER_ADDR` for another
-time server. Reconfigure old builds to refresh the fallback time.
+STM32F769I Discovery trace, with log prefixes shortened and HTML body omitted:
+
+```text
+[00:00:00.054,000] PHY (0) ID 7C131
+*** Booting Zephyr OS build v4.5.0 ***
+[00:00:00.057,000] Initializing network
+[00:00:00.057,000] Waiting interface 1 (0x20020c78) to be up...
+[00:00:01.656,000] PHY (0) Link speed 100 Mb, full duplex
+[00:00:01.661,000] Interface 1 (0x20020c78) coming up
+[00:00:01.661,000] Running dhcpv4 client...
+[00:00:08.692,000] IPv4 address: 192.168.178.166
+[00:00:08.692,000] PQC TLS test client
+SNTP synchronized: 1797608606 Unix seconds
+[00:00:11.150,000] TLS 1.3 X25519MLKEM768 AES-128-GCM Ed25519 verified
+[00:00:11.150,000] TLS handshake: 134 ms
+HTTP/1.0 200 ok
+Content-type: text/html
+[00:00:11.533,000] HTTP 200 received (3703 bytes)
+```
 
 [Test configuration](tests/crypto/leancrypto/Kconfig) ·
 [Application API](docs/api.rst) ·
@@ -140,5 +166,13 @@ time server. Reconfigure old builds to refresh the fallback time.
 ## License
 
 Integration: [Apache-2.0](LICENSES/Apache-2.0.txt).
-LeanCrypto: [BSD-3-Clause](https://github.com/smuellerDD/leancrypto/blob/v1.9.1/LICENSE.bsd).
+LeanCrypto: [BSD-3-Clause][leancrypto-license].
 NIST vectors: [NIST-Software](LICENSES/NIST-Software.txt).
+
+[nxp-board]:
+  https://www.nxp.com/design/design-center/development-boards-and-designs/FRDM-MCXN947T
+[stm32-board]:
+  https://www.st.com/en/evaluation-tools/32f769idiscovery.html
+[leancrypto-license]:
+  https://github.com/smuellerDD/leancrypto/blob/v1.9.1/LICENSE.bsd
+[tls-boards]: samples/net/pqc_tls_client/boards
