@@ -7,6 +7,28 @@
 #include <zephyr/posix/fcntl.h>
 #include <bridge.h>
 
+int pqc_sample_wait_network(void)
+{
+#if defined(CONFIG_NET_DHCPV4)
+	struct net_if *iface = net_if_get_default();
+	bool waiting = false;
+
+	if (iface == NULL) {
+		return -ENODEV;
+	}
+	/* DHCP keeps running even if automatic network setup timed out */
+	while (!net_if_is_up(iface) ||
+	       net_if_ipv4_get_global_addr(iface, NET_ADDR_PREFERRED) == NULL) {
+		if (!waiting) {
+			printk("Waiting for Ethernet link and DHCP address...\n");
+			waiting = true;
+		}
+		k_sleep(K_MSEC(250));
+	}
+#endif
+	return 0;
+}
+
 int pqc_sample_connect(void)
 {
 	struct sockaddr_in addr = { .sin_family = AF_INET,

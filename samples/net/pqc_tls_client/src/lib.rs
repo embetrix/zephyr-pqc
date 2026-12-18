@@ -10,6 +10,7 @@ use rustls::{pki_types::UnixTime, time_provider::TimeProvider};
 use zephyr_rustls_leancrypto::client::{self, Transport};
 
 extern "C" {
+    fn pqc_sample_wait_network() -> i32;
     fn pqc_sample_sync_time() -> i32;
     fn pqc_sample_connect() -> i32;
     fn pqc_sample_read(fd: i32, data: *mut u8, len: usize) -> i32;
@@ -62,6 +63,12 @@ extern "C" fn rust_main() {
     // SAFETY: This is the only Rust logger initialization
     unsafe { zephyr::set_logger() }.expect("initialize Zephyr logger");
     log::info!("PQC TLS test client");
+    // SAFETY: Network setup runs before clock synchronization and TLS
+    let ret = unsafe { pqc_sample_wait_network() };
+    if ret != 0 {
+        log::error!("Network setup failed: {}", ret);
+        return;
+    }
     // SAFETY: Clock setup runs once before the TLS connection
     let ret = unsafe { pqc_sample_sync_time() };
     if ret != 0 {

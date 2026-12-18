@@ -89,7 +89,8 @@ rustup toolchain install stable --profile minimal
 ### OpenSSL server on the PC
 
 Connect the board's Ethernet port to the same LAN as the PC. Both boards use
-DHCP and connect to `192.168.178.140:4433`. If the PC address changes, update
+DHCP and connect to `192.168.178.140:4433`. The client waits for a DHCP address
+before starting SNTP and TLS. If the PC address changes, update
 `CONFIG_PQC_TLS_SERVER_ADDR` in the matching [board configuration](samples/net/pqc_tls_client/boards).
 Allow inbound TCP port 4433 from the LAN through the PC firewall.
 
