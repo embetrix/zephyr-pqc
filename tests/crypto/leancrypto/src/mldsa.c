@@ -422,4 +422,9 @@ ZTEST(TEST_SUITE_NAME, test_random_failure)
 #endif
 }
 
-ZTEST_SUITE(TEST_SUITE_NAME, NULL, suite_setup, NULL, NULL, suite_teardown);
+static bool suite_selected(const void *state)
+{
+	return state == NULL || *(const unsigned int *)state == TEST_DSA_BITS;
+}
+
+ZTEST_SUITE(TEST_SUITE_NAME, suite_selected, suite_setup, NULL, NULL, suite_teardown);

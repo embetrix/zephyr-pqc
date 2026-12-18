@@ -10,6 +10,7 @@ zephyr_include_directories(src)
 target_sources(app PRIVATE src/test_support.c)
 
 if(CONFIG_TEST_LEANCRYPTO_ALL)
+  target_sources(app PRIVATE src/runner.c)
   foreach(family IN ITEMS kem dsa)
     if(family STREQUAL "kem")
       set(parameter_sets 512 768 1024)
