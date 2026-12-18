@@ -1,5 +1,8 @@
 # zephyr-pqc
 
+[![CI][ci-badge]][ci-workflow]
+[![License: Apache-2.0][license-badge]](LICENSE)
+
 <img src="img/zephyr-pqc.png" alt="Zephyr PQC" width="300">
 
 Post-quantum cryptography and hybrid post-quantum TLS 1.3 for Zephyr using
@@ -178,3 +181,9 @@ NIST vectors: [NIST-Software](LICENSES/NIST-Software.txt).
 [leancrypto-license]:
   https://github.com/smuellerDD/leancrypto/blob/v1.9.1/LICENSE.bsd
 [tls-boards]: samples/net/pqc_tls_client/boards
+[ci-badge]:
+  https://github.com/embetrix/zephyr-pqc/actions/workflows/ci.yml/badge.svg
+[ci-workflow]:
+  https://github.com/embetrix/zephyr-pqc/actions/workflows/ci.yml
+[license-badge]:
+  https://img.shields.io/badge/license-Apache--2.0-blue
