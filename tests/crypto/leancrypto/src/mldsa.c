@@ -63,6 +63,11 @@ enum operation {
 	VERIFY_MULTIPART,
 };
 
+static const char *const operation_names[] = {
+	"keygen", "sign", "verify", "sign_multipart", "verify_multipart"
+};
+static struct test_measurement measurements[ARRAY_SIZE(operation_names)];
+
 /* Identical caller-owned storage in the crypto and baseline images. */
 struct buffers {
 	uint8_t pk[TEST_PK_SIZE];
@@ -198,9 +203,6 @@ static int run_message_operation(enum operation operation, struct buffers *buffe
 				 const char *mode, bool deterministic,
 				 const uint8_t *message, size_t message_len)
 {
-	static const char *const names[] = {
-		"keygen", "sign", "verify", "sign_multipart", "verify_multipart"
-	};
 	struct job job = {
 		.operation = operation,
 		.buffers = buffers,
@@ -222,12 +224,18 @@ static int run_message_operation(enum operation operation, struct buffers *buffe
 	zassert_ok(k_thread_stack_space_get(&test_operation_thread, &unused));
 	zassert_true(unused <= usable);
 	zassert_true(unused >= 256U, "Insufficient stack headroom");
-	printk("LC_STACK mode=%s op=%s peak=%zu usable=%zu reserved=%zu caller=%zu heap=0\n",
-	       mode, names[operation], usable - unused, usable, sizeof(test_operation_stack),
-	       sizeof(*buffers));
-	printk("LC_TIME mode=%s op=%s cycles=%u duration_us=%llu result=%d\n",
-	       mode, names[operation], job.cycles,
-	       (unsigned long long)k_cyc_to_us_floor64(job.cycles), job.result);
+	test_measurement_record(&measurements[operation], job.cycles, usable - unused, job.result);
+	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_VERBOSE)) {
+		printk("LC_STACK mode=%s op=%s peak=%zu usable=%zu reserved=%zu caller=%zu heap=0\n",
+		       mode, operation_names[operation], usable - unused, usable,
+		       sizeof(test_operation_stack), sizeof(*buffers));
+		printk("LC_TIME mode=%s op=%s cycles=%u duration_us=%llu result=%d\n",
+		       mode, operation_names[operation], job.cycles,
+		       (unsigned long long)k_cyc_to_us_floor64(job.cycles), job.result);
+		if (operation != KEYGEN) {
+			printk("LC_MESSAGE bytes=%zu\n", message_len);
+		}
+	}
 	return job.result;
 }
 
@@ -242,12 +250,31 @@ static void *suite_setup(void)
 {
 	struct buffers *buffers = test_buffers();
 
-	printk("LC_PARAMETER_SET ML-DSA-%d\n", TEST_DSA_BITS);
-	printk("LC_BUFFERS unit=bytes pk=%zu sk=%zu sig=%zu message=%zu total=%zu\n",
-	       sizeof(buffers->pk), sizeof(buffers->sk), sizeof(buffers->sig),
-	       sizeof(buffers->message), sizeof(*buffers));
-	printk("LC_TIMER frequency_hz=%llu\n", (unsigned long long)sys_clock_hw_cycles_per_sec());
+	memset(measurements, 0, sizeof(measurements));
+	test_suite_start("ML-DSA", TEST_DSA_BITS, "signatures");
+	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_VERBOSE) &&
+	    !IS_ENABLED(CONFIG_TEST_LEANCRYPTO_BASELINE)) {
+		printk("  Chunked tests use message sizes from 0 to %u bytes.\n", TEST_MESSAGE_MAX);
+		printk("  Chunk sizes: sign %u bytes | check %u bytes\n",
+		       CONFIG_TEST_LEANCRYPTO_ML_DSA_SIGN_CHUNK_SIZE,
+		       CONFIG_TEST_LEANCRYPTO_ML_DSA_VERIFY_CHUNK_SIZE);
+	}
+	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_VERBOSE)) {
+		printk("  Worker stack: %zu B reserved. Heap: 0 B\n", sizeof(test_operation_stack));
+		printk("LC_PARAMETER_SET ML-DSA-%d\n", TEST_DSA_BITS);
+		printk("LC_BUFFERS unit=bytes pk=%zu sk=%zu sig=%zu message=%zu total=%zu\n",
+		       sizeof(buffers->pk), sizeof(buffers->sk), sizeof(buffers->sig),
+		       sizeof(buffers->message), sizeof(*buffers));
+		printk("LC_TIMER frequency_hz=%llu\n",
+		       (unsigned long long)sys_clock_hw_cycles_per_sec());
+	}
 	return NULL;
+}
+
+static void suite_teardown(void *fixture)
+{
+	ARG_UNUSED(fixture);
+	test_measurements_print(operation_names, measurements, ARRAY_SIZE(measurements));
 }
 
 ZTEST(TEST_SUITE_NAME, test_known_answer)
@@ -291,6 +318,13 @@ ZTEST(TEST_SUITE_NAME, test_multipart_sign_verify)
 	static uint8_t message[TEST_MESSAGE_MAX];
 	uint8_t expected[32];
 
+	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_VERBOSE)) {
+		printk("  Message sizes (B):");
+		for (size_t i = 0; i < ARRAY_SIZE(lengths); i++) {
+			printk(" %zu", lengths[i]);
+		}
+		printk("\n");
+	}
 	for (size_t i = 0; i < sizeof(message); i++) {
 		message[i] = (uint8_t)i;
 	}
@@ -388,4 +422,4 @@ ZTEST(TEST_SUITE_NAME, test_random_failure)
 #endif
 }
 
-ZTEST_SUITE(TEST_SUITE_NAME, NULL, suite_setup, NULL, NULL, NULL);
+ZTEST_SUITE(TEST_SUITE_NAME, NULL, suite_setup, NULL, NULL, suite_teardown);

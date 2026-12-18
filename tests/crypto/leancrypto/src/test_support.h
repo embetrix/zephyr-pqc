@@ -12,6 +12,20 @@
 K_THREAD_STACK_DECLARE(test_operation_stack, CONFIG_TEST_LEANCRYPTO_STACK_SIZE);
 extern struct k_thread test_operation_thread;
 
+struct test_measurement {
+	uint32_t calls;
+	uint64_t max_us;
+	size_t peak_stack;
+};
+
+void test_suite_start(const char *family, unsigned int parameter, const char *purpose);
+void test_suite_result_print(const char *result);
+void test_result_print(const char *result, const char *name);
+void test_measurement_record(struct test_measurement *measurement, uint32_t cycles,
+			     size_t peak_stack, int result);
+void test_measurements_print(const char *const *names,
+			     const struct test_measurement *measurements, size_t count);
+
 #ifndef CONFIG_TEST_LEANCRYPTO_BASELINE
 extern int test_injected_error;
 extern size_t test_csrand_calls;

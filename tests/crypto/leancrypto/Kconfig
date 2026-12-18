@@ -6,6 +6,12 @@ source "Kconfig.zephyr"
 config TEST_LEANCRYPTO_BASELINE
 	bool "Build the measurement harness without LeanCrypto"
 
+config TEST_LEANCRYPTO_VERBOSE
+	bool "Verbose test output and per-operation measurements"
+	help
+	  Show individual check descriptions, chunk sizes and standard ztest
+	  output with raw LC_STACK and LC_TIME records. Includes expected errors.
+
 config TEST_LEANCRYPTO_ALL
 	bool "Test all six parameter sets in one image"
 	depends on (LEANCRYPTO_ML_KEM_512 && LEANCRYPTO_ML_KEM_768 && LEANCRYPTO_ML_KEM_1024 && \

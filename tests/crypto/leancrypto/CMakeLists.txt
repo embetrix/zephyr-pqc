@@ -5,6 +5,8 @@ cmake_minimum_required(VERSION 3.28.0)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(leancrypto)
 
+# Make the supported ztest output overrides visible to the framework.
+zephyr_include_directories(src)
 target_sources(app PRIVATE src/test_support.c)
 
 if(CONFIG_TEST_LEANCRYPTO_ALL)

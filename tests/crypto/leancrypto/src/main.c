@@ -59,6 +59,11 @@ enum operation {
 	DECAPSULATE,
 };
 
+static const char *const operation_names[] = {
+	"keygen", "encapsulate", "decapsulate"
+};
+static struct test_measurement measurements[ARRAY_SIZE(operation_names)];
+
 /* Identical caller-owned storage in the crypto and baseline images. */
 struct buffers {
 	uint8_t pk[TEST_PK_SIZE];
@@ -146,7 +151,6 @@ static void operation_entry(void *arg, void *unused1, void *unused2)
 
 static int run_operation(enum operation operation, struct buffers *buffers, const char *mode)
 {
-	static const char *const names[] = {"keygen", "encapsulate", "decapsulate"};
 	struct job job = {.operation = operation, .buffers = buffers, .result = -EINPROGRESS};
 	size_t unused;
 	size_t usable;
@@ -161,12 +165,15 @@ static int run_operation(enum operation operation, struct buffers *buffers, cons
 	zassert_ok(k_thread_stack_space_get(&test_operation_thread, &unused));
 	zassert_true(unused <= usable);
 	zassert_true(unused >= 256U, "Insufficient stack headroom");
-	printk("LC_STACK mode=%s op=%s peak=%zu usable=%zu reserved=%zu caller=%zu heap=0\n",
-	       mode, names[operation], usable - unused, usable, sizeof(test_operation_stack),
-	       sizeof(*buffers));
-	printk("LC_TIME mode=%s op=%s cycles=%u duration_us=%llu result=%d\n",
-	       mode, names[operation], job.cycles,
-	       (unsigned long long)k_cyc_to_us_floor64(job.cycles), job.result);
+	test_measurement_record(&measurements[operation], job.cycles, usable - unused, job.result);
+	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_VERBOSE)) {
+		printk("LC_STACK mode=%s op=%s peak=%zu usable=%zu reserved=%zu caller=%zu heap=0\n",
+		       mode, operation_names[operation], usable - unused, usable,
+		       sizeof(test_operation_stack), sizeof(*buffers));
+		printk("LC_TIME mode=%s op=%s cycles=%u duration_us=%llu result=%d\n",
+		       mode, operation_names[operation], job.cycles,
+		       (unsigned long long)k_cyc_to_us_floor64(job.cycles), job.result);
+	}
 	return job.result;
 }
 
@@ -174,12 +181,24 @@ static void *suite_setup(void)
 {
 	struct buffers *buffers = test_buffers();
 
-	printk("LC_PARAMETER_SET ML-KEM-%d\n", TEST_KEM_BITS);
-	printk("LC_BUFFERS unit=bytes pk=%zu sk=%zu ct=%zu enc_ss=%zu dec_ss=%zu total=%zu\n",
-	       sizeof(buffers->pk), sizeof(buffers->sk), sizeof(buffers->ct),
-	       sizeof(buffers->enc_ss), sizeof(buffers->dec_ss), sizeof(*buffers));
-	printk("LC_TIMER frequency_hz=%llu\n", (unsigned long long)sys_clock_hw_cycles_per_sec());
+	memset(measurements, 0, sizeof(measurements));
+	test_suite_start("ML-KEM", TEST_KEM_BITS, "shared secret");
+	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_VERBOSE)) {
+		printk("  Worker stack: %zu B reserved. Heap: 0 B\n", sizeof(test_operation_stack));
+		printk("LC_PARAMETER_SET ML-KEM-%d\n", TEST_KEM_BITS);
+		printk("LC_BUFFERS unit=bytes pk=%zu sk=%zu ct=%zu enc_ss=%zu dec_ss=%zu total=%zu\n",
+		       sizeof(buffers->pk), sizeof(buffers->sk), sizeof(buffers->ct),
+		       sizeof(buffers->enc_ss), sizeof(buffers->dec_ss), sizeof(*buffers));
+		printk("LC_TIMER frequency_hz=%llu\n",
+		       (unsigned long long)sys_clock_hw_cycles_per_sec());
+	}
 	return NULL;
+}
+
+static void suite_teardown(void *fixture)
+{
+	ARG_UNUSED(fixture);
+	test_measurements_print(operation_names, measurements, ARRAY_SIZE(measurements));
 }
 
 ZTEST(TEST_SUITE_NAME, test_known_answer)
@@ -263,4 +282,4 @@ ZTEST(TEST_SUITE_NAME, test_random_failure)
 #endif
 }
 
-ZTEST_SUITE(TEST_SUITE_NAME, NULL, suite_setup, NULL, NULL, NULL);
+ZTEST_SUITE(TEST_SUITE_NAME, NULL, suite_setup, NULL, NULL, suite_teardown);
