@@ -76,7 +76,7 @@ jobs:
       - name: Set up Rust for the board
         if: matrix.name != 'QEMU'
         run: |
-          sudo apt-get install -y libclang-dev
+          sudo apt-get install -y libclang-21-dev
           rustup toolchain install stable --profile minimal
           rustup target add --toolchain stable "$RUST_TARGET"
 
@@ -88,6 +88,9 @@ jobs:
 
       - name: Build TLS firmware with a temporary test CA
         if: matrix.name != 'QEMU'
+        env:
+          # Zephyr's bindgen 0.70.1 generates invalid layouts with libclang 22.
+          LIBCLANG_PATH: /usr/lib/llvm-21/lib
         run: |
           python scripts/pqc_tls_server.py init --dir build/ci-certs
           west build -b "$BOARD" samples/net/pqc_tls_client \
