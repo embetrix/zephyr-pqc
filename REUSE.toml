@@ -12,3 +12,8 @@ SPDX-FileCopyrightText = "National Institute of Standards and Technology"
 path = "README.md"
 SPDX-License-Identifier = "Apache-2.0"
 SPDX-FileCopyrightText = "2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com>"
+
+[[annotations]]
+path = ["tests/net/pqc_tls_client/Cargo.lock"]
+SPDX-License-Identifier = "Apache-2.0"
+SPDX-FileCopyrightText = "2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com>"

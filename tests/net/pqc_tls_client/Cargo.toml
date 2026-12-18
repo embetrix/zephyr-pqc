@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "pqc-tls-host-client"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+zephyr-rustls-leancrypto = { path = "../../../modules/rustls-leancrypto" }
+rustls = { version = "=0.23.49", default-features = false, features = ["custom-provider"] }
+
+[build-dependencies]
+cc = "1"
