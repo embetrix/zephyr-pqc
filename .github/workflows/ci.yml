@@ -1,0 +1,180 @@
+# SPDX-FileCopyrightText: 2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com>
+# SPDX-License-Identifier: Apache-2.0
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zephyr:
+    name: Zephyr / ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: QEMU
+            board: mps2/an385
+            rust-target: ''
+          - name: NXP
+            board: frdm_mcxn947/mcxn947/cpu0
+            rust-target: thumbv8m.main-none-eabi
+          - name: STM32
+            board: stm32f769i_disco
+            rust-target: thumbv7em-none-eabi
+    defaults:
+      run:
+        shell: bash
+        working-directory: zephyr-pqc
+    env:
+      ZEPHYR_BASE: ${{ github.workspace }}/zephyr
+      ZEPHYR_SDK_INSTALL_DIR: ${{ github.workspace }}/zephyr-sdk
+      ZEPHYR_TOOLCHAIN_VARIANT: zephyr
+      BOARD: ${{ matrix.board }}
+      RUST_TARGET: ${{ matrix.rust-target }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          path: zephyr-pqc
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+
+      - name: Set up Zephyr and SDK
+        uses: zephyrproject-rtos/action-zephyr-setup@be8136a8bba01580485d98b7ad2d32477c36a49a # v1.0.15
+        with:
+          app-path: zephyr-pqc
+          toolchains: arm-zephyr-eabi
+          west-version: '1.5.0'
+          west-project-filter: +zephyr-lang-rust
+          ccache-cache-key: ${{ matrix.name }}
+
+      - name: Run ML-KEM and ML-DSA tests in QEMU
+        if: matrix.name == 'QEMU'
+        run: |
+          python "$ZEPHYR_BASE/scripts/twister" \
+            -T tests/crypto/leancrypto -p "$BOARD" \
+            -s crypto.leancrypto.combined --inline-logs \
+            -O build/ci-qemu
+
+      - name: Set up Rust for the board
+        if: matrix.name != 'QEMU'
+        run: |
+          sudo apt-get install -y libclang-dev
+          rustup toolchain install stable --profile minimal
+          rustup target add --toolchain stable "$RUST_TARGET"
+
+      - name: Build ML-KEM and ML-DSA firmware
+        if: matrix.name != 'QEMU'
+        run: |
+          west build -b "$BOARD" tests/crypto/leancrypto \
+            -d build/ci-crypto -- -DEXTRA_CONF_FILE=combined.conf
+
+      - name: Build TLS firmware with a temporary test CA
+        if: matrix.name != 'QEMU'
+        run: |
+          python scripts/pqc_tls_server.py init --dir build/ci-certs
+          west build -b "$BOARD" samples/net/pqc_tls_client \
+            -d build/ci-tls -- -DPQC_TLS_CA="$PWD/build/ci-certs/ca.der"
+
+      - name: Upload QEMU test reports
+        if: always() && matrix.name == 'QEMU'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: qemu-test-reports
+          path: |
+            zephyr-pqc/build/ci-qemu/**/*.log
+            zephyr-pqc/build/ci-qemu/*.xml
+            zephyr-pqc/build/ci-qemu/twister.json
+          retention-days: 7
+
+      - name: Upload firmware
+        if: success() && matrix.name != 'QEMU'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: firmware-${{ matrix.name }}
+          path: |
+            zephyr-pqc/build/ci-crypto/zephyr/zephyr.elf
+            zephyr-pqc/build/ci-crypto/zephyr/zephyr.bin
+            zephyr-pqc/build/ci-crypto/zephyr/zephyr.hex
+            zephyr-pqc/build/ci-tls/zephyr/zephyr.elf
+            zephyr-pqc/build/ci-tls/zephyr/zephyr.bin
+            zephyr-pqc/build/ci-tls/zephyr/zephyr.hex
+          if-no-files-found: error
+          retention-days: 7
+
+  host-tls:
+    name: Host TLS / OpenSSL 3.5
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      LEANCRYPTO_PREFIX: ${{ github.workspace }}/build/leancrypto-install
+      CARGO_TARGET_DIR: ${{ github.workspace }}/build/pqc-tls-host
+    steps:
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential meson ninja-build openssl pkg-config python3
+
+      - name: Check out source
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+
+      - name: Check OpenSSL support
+        run: |
+          openssl version
+          # Use Ubuntu's Python linked to the system OpenSSL.
+          /usr/bin/python3 - <<'PY'
+          import ssl
+          print(ssl.OPENSSL_VERSION)
+          assert ssl.OPENSSL_VERSION_INFO >= (3, 5)
+          PY
+
+      - name: Build host LeanCrypto
+        run: |
+          meson setup build/leancrypto-host external/leancrypto \
+            --prefix "$LEANCRYPTO_PREFIX" \
+            -Ddefault_library=static -Dapps=disabled -Dtests=disabled
+          meson compile -C build/leancrypto-host
+          meson install -C build/leancrypto-host --no-rebuild
+
+      - name: Check and test the TLS provider
+        run: |
+          cargo +stable clippy --locked \
+            --manifest-path tests/net/pqc_tls_client/Cargo.toml \
+            --all-targets -- -D warnings
+          cargo +stable test --locked \
+            --manifest-path tests/net/pqc_tls_client/Cargo.toml
+          cargo +stable build --locked \
+            --manifest-path tests/net/pqc_tls_client/Cargo.toml
+
+      - name: Test TLS interoperability with OpenSSL
+        run: |
+          /usr/bin/python3 tests/net/pqc_tls_client/check_interop.py \
+            "$CARGO_TARGET_DIR/debug/pqc-tls-host-client"
