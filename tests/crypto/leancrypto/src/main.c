@@ -165,7 +165,8 @@ static int run_operation(enum operation operation, struct buffers *buffers, cons
 	zassert_ok(k_thread_stack_space_get(&test_operation_thread, &unused));
 	zassert_true(unused <= usable);
 	zassert_true(unused >= 256U, "Insufficient stack headroom");
-	test_measurement_record(&measurements[operation], job.cycles, usable - unused, job.result);
+	test_measurement_record(&measurements[operation], job.cycles, usable - unused,
+				SIZE_MAX, true, job.result);
 	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_VERBOSE)) {
 		printk("LC_STACK mode=%s op=%s peak=%zu usable=%zu reserved=%zu caller=%zu heap=0\n",
 		       mode, operation_names[operation], usable - unused, usable,
@@ -197,7 +198,17 @@ static void *suite_setup(void)
 
 static void suite_teardown(void *fixture)
 {
+	struct buffers *buffers = test_buffers();
+
 	ARG_UNUSED(fixture);
+	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_BASELINE)) {
+		printk("  Random buffer fill: %zu B\n", sizeof(*buffers));
+	} else {
+		printk("  Keys: public %zu B, private %zu B\n", sizeof(buffers->pk),
+		       sizeof(buffers->sk));
+		printk("  Ciphertext: %zu B | shared secret: %zu B each (no message input)\n",
+		       sizeof(buffers->ct), sizeof(buffers->enc_ss));
+	}
 	test_measurements_print(operation_names, measurements, ARRAY_SIZE(measurements));
 }
 

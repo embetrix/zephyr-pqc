@@ -15,6 +15,7 @@ static const char *suite_purpose;
 static unsigned int suite_parameter;
 static unsigned int checks_passed;
 static unsigned int checks_run;
+static bool dsa_context_printed;
 
 void test_suite_start(const char *family, unsigned int parameter, const char *purpose)
 {
@@ -27,7 +28,7 @@ void test_suite_start(const char *family, unsigned int parameter, const char *pu
 	checks_run = 0;
 	if (!started) {
 		printk("\nLeanCrypto tests\n");
-		printk("Max observed time and stack. Input/output buffers excluded.\n");
+		printk("Time: max of measured calls. Peak stack: all successful calls, buffers excluded.\n");
 		if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_BASELINE)) {
 			printk("Baseline: random buffer fills only. No cryptography.\n");
 		}
@@ -42,6 +43,20 @@ void test_suite_result_print(const char *result)
 {
 	printk("\n%s-%u (%s)  %s (%u/%u passed)\n", suite_family, suite_parameter,
 	       suite_purpose, result, checks_passed, checks_run);
+}
+
+void test_mldsa_context_print(size_t message_bytes, size_t multipart_bytes,
+			      size_t comparison_bytes, size_t sign_chunk, size_t verify_chunk)
+{
+	if (dsa_context_printed || IS_ENABLED(CONFIG_TEST_LEANCRYPTO_BASELINE)) {
+		return;
+	}
+	printk("\nML-DSA sign/verify: %zu B, same key, deterministic (1 call per path).\n",
+	       comparison_bytes);
+	printk("Test buffer capacities: %zu B and %zu B | chunks: sign %zu B, verify %zu B\n",
+	       message_bytes, multipart_bytes, sign_chunk, verify_chunk);
+	printk("Other times: maxima across test inputs.\n");
+	dsa_context_printed = true;
 }
 
 void test_result_print(const char *result, const char *name)
@@ -80,15 +95,23 @@ void test_result_print(const char *result, const char *name)
 }
 
 void test_measurement_record(struct test_measurement *measurement, uint32_t cycles,
-			     size_t peak_stack, int result)
+			     size_t peak_stack, size_t message_bytes, bool timed, int result)
 {
+	uint64_t duration_us = k_cyc_to_us_floor64(cycles);
+
 	/* Expected rejection and injected RNG failures are checked by ztest. */
 	if (result != 0) {
 		return;
 	}
-	measurement->calls++;
-	measurement->max_us = MAX(measurement->max_us, k_cyc_to_us_floor64(cycles));
 	measurement->peak_stack = MAX(measurement->peak_stack, peak_stack);
+	if (!timed) {
+		return;
+	}
+	if (measurement->calls == 0 || duration_us > measurement->max_us) {
+		measurement->max_us = duration_us;
+		measurement->max_time_message_bytes = message_bytes;
+	}
+	measurement->calls++;
 }
 
 void test_measurements_print(const char *const *names,
@@ -106,8 +129,20 @@ void test_measurements_print(const char *const *names,
 		{"sign_multipart", "Sign chunks"},
 		{"verify_multipart", "Verify chunks"},
 	};
+	bool show_message = false;
 
-	printk("  %-14s %10s %12s\n", "Operation", "Time (ms)", "Stack (B)");
+	for (size_t i = 0; i < count; i++) {
+		if (measurements[i].calls != 0 &&
+		    measurements[i].max_time_message_bytes != SIZE_MAX) {
+			show_message = true;
+			break;
+		}
+	}
+	printk("  %-14s", "Operation");
+	if (show_message) {
+		printk(" %8s", "Msg (B)");
+	}
+	printk(" %13s %14s\n", "Max time (ms)", "Peak stack (B)");
 	for (size_t i = 0; i < count; i++) {
 		const char *label = names[i];
 
@@ -120,7 +155,15 @@ void test_measurements_print(const char *const *names,
 				break;
 			}
 		}
-		printk("  %-14s %6llu.%03u %12zu\n", label,
+		printk("  %-14s", label);
+		if (show_message) {
+			if (measurements[i].max_time_message_bytes == SIZE_MAX) {
+				printk(" %8s", "-");
+			} else {
+				printk(" %8zu", measurements[i].max_time_message_bytes);
+			}
+		}
+		printk(" %9llu.%03u %14zu\n",
 		       (unsigned long long)(measurements[i].max_us / 1000),
 		       (unsigned int)(measurements[i].max_us % 1000), measurements[i].peak_stack);
 	}

@@ -53,6 +53,7 @@
 #define TEST_SIG_SIZE 4627
 #endif
 
+#define TEST_MESSAGE_COMPARE 4096
 #define TEST_MESSAGE_MAX 4097
 
 enum operation {
@@ -213,6 +214,10 @@ static int run_message_operation(enum operation operation, struct buffers *buffe
 	};
 	size_t unused;
 	size_t usable;
+	size_t timed_message_bytes = operation == KEYGEN ||
+		IS_ENABLED(CONFIG_TEST_LEANCRYPTO_BASELINE) ? SIZE_MAX : message_len;
+	bool timed = operation == KEYGEN || IS_ENABLED(CONFIG_TEST_LEANCRYPTO_BASELINE) ||
+		     strcmp(mode, "compare") == 0;
 
 	/* Recreating a joined thread repaints the entire stack with CONFIG_INIT_STACKS. */
 	k_thread_create(&test_operation_thread, test_operation_stack,
@@ -224,7 +229,8 @@ static int run_message_operation(enum operation operation, struct buffers *buffe
 	zassert_ok(k_thread_stack_space_get(&test_operation_thread, &unused));
 	zassert_true(unused <= usable);
 	zassert_true(unused >= 256U, "Insufficient stack headroom");
-	test_measurement_record(&measurements[operation], job.cycles, usable - unused, job.result);
+	test_measurement_record(&measurements[operation], job.cycles, usable - unused,
+				timed_message_bytes, timed, job.result);
 	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_VERBOSE)) {
 		printk("LC_STACK mode=%s op=%s peak=%zu usable=%zu reserved=%zu caller=%zu heap=0\n",
 		       mode, operation_names[operation], usable - unused, usable,
@@ -252,13 +258,9 @@ static void *suite_setup(void)
 
 	memset(measurements, 0, sizeof(measurements));
 	test_suite_start("ML-DSA", TEST_DSA_BITS, "signatures");
-	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_VERBOSE) &&
-	    !IS_ENABLED(CONFIG_TEST_LEANCRYPTO_BASELINE)) {
-		printk("  Chunked tests use message sizes from 0 to %u bytes.\n", TEST_MESSAGE_MAX);
-		printk("  Chunk sizes: sign %u bytes | check %u bytes\n",
-		       CONFIG_TEST_LEANCRYPTO_ML_DSA_SIGN_CHUNK_SIZE,
-		       CONFIG_TEST_LEANCRYPTO_ML_DSA_VERIFY_CHUNK_SIZE);
-	}
+	test_mldsa_context_print(sizeof(buffers->message), TEST_MESSAGE_MAX, TEST_MESSAGE_COMPARE,
+				 CONFIG_TEST_LEANCRYPTO_ML_DSA_SIGN_CHUNK_SIZE,
+				 CONFIG_TEST_LEANCRYPTO_ML_DSA_VERIFY_CHUNK_SIZE);
 	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_VERBOSE)) {
 		printk("  Worker stack: %zu B reserved. Heap: 0 B\n", sizeof(test_operation_stack));
 		printk("LC_PARAMETER_SET ML-DSA-%d\n", TEST_DSA_BITS);
@@ -273,7 +275,15 @@ static void *suite_setup(void)
 
 static void suite_teardown(void *fixture)
 {
+	struct buffers *buffers = test_buffers();
+
 	ARG_UNUSED(fixture);
+	if (IS_ENABLED(CONFIG_TEST_LEANCRYPTO_BASELINE)) {
+		printk("  Random buffer fill: %zu B\n", sizeof(*buffers));
+	} else {
+		printk("  Keys: public %zu B, private %zu B | signature %zu B\n",
+		       sizeof(buffers->pk), sizeof(buffers->sk), sizeof(buffers->sig));
+	}
 	test_measurements_print(operation_names, measurements, ARRAY_SIZE(measurements));
 }
 
@@ -314,7 +324,9 @@ ZTEST(TEST_SUITE_NAME, test_multipart_sign_verify)
 	struct buffers *buffers = test_buffers();
 #ifndef CONFIG_TEST_LEANCRYPTO_BASELINE
 	/* Cross SHAKE256's 136-byte rate with the configured chunk sizes. */
-	static const size_t lengths[] = {0, 1, 135, 136, 137, 273, 1024, 1536, TEST_MESSAGE_MAX};
+	static const size_t lengths[] = {
+		0, 1, 135, 136, 137, 273, 1024, 1536, TEST_MESSAGE_COMPARE, TEST_MESSAGE_MAX
+	};
 	static uint8_t message[TEST_MESSAGE_MAX];
 	uint8_t expected[32];
 
@@ -331,15 +343,17 @@ ZTEST(TEST_SUITE_NAME, test_multipart_sign_verify)
 	zassert_ok(run_operation(KEYGEN, buffers, "multipart", false));
 	for (size_t i = 0; i < ARRAY_SIZE(lengths); i++) {
 		size_t len = lengths[i];
+		/* Compare one call per path with identical input and signing mode. */
+		const char *mode = len == TEST_MESSAGE_COMPARE ? "compare" : "multipart";
 
-		zassert_ok(run_message_operation(SIGN, buffers, "multipart", true, message, len));
+		zassert_ok(run_message_operation(SIGN, buffers, mode, true, message, len));
 		zassert_ok(lc_hash(lc_sha3_256, buffers->sig, sizeof(buffers->sig), expected));
-		zassert_ok(run_message_operation(VERIFY_MULTIPART, buffers, "multipart", true,
+		zassert_ok(run_message_operation(VERIFY_MULTIPART, buffers, mode, true,
 						 message, len));
-		zassert_ok(run_message_operation(SIGN_MULTIPART, buffers, "multipart", true,
+		zassert_ok(run_message_operation(SIGN_MULTIPART, buffers, mode, true,
 						 message, len));
 		check_digest(buffers->sig, sizeof(buffers->sig), expected);
-		zassert_ok(run_message_operation(VERIFY, buffers, "multipart", true, message, len));
+		zassert_ok(run_message_operation(VERIFY, buffers, mode, true, message, len));
 		zassert_ok(run_message_operation(VERIFY_MULTIPART, buffers, "multipart", true,
 						 message, len));
 	}

@@ -16,13 +16,17 @@ struct test_measurement {
 	uint32_t calls;
 	uint64_t max_us;
 	size_t peak_stack;
+	/* Message size of the slowest call, or SIZE_MAX when not applicable. */
+	size_t max_time_message_bytes;
 };
 
 void test_suite_start(const char *family, unsigned int parameter, const char *purpose);
 void test_suite_result_print(const char *result);
 void test_result_print(const char *result, const char *name);
+void test_mldsa_context_print(size_t message_bytes, size_t multipart_bytes,
+			      size_t comparison_bytes, size_t sign_chunk, size_t verify_chunk);
 void test_measurement_record(struct test_measurement *measurement, uint32_t cycles,
-			     size_t peak_stack, int result);
+			     size_t peak_stack, size_t message_bytes, bool timed, int result);
 void test_measurements_print(const char *const *names,
 			     const struct test_measurement *measurements, size_t count);
 
