@@ -5,7 +5,15 @@ name: CI
 
 on:
   push:
+    paths-ignore:
+      - '**/README*'
+      - LICENSE
+      - LICENSES/**
   pull_request:
+    paths-ignore:
+      - '**/README*'
+      - LICENSE
+      - LICENSES/**
   workflow_dispatch:
 
 permissions:
