@@ -10,9 +10,19 @@ menuconfig LEANCRYPTO
 	help
 	  Enable the portable LeanCrypto API. Enable CSPRNG_NEEDED and a
 	  cryptographically secure entropy source on the target platform.
-	  No PSA, TLS or bootloader integration is provided.
+	  No PSA or bootloader integration is provided.
 
 if LEANCRYPTO
+
+config LEANCRYPTO_TLS
+	bool "LeanCrypto Rustls client provider (experimental)"
+	depends on RUST
+	select LEANCRYPTO_ML_KEM_768
+	select EXPERIMENTAL
+	help
+	  Build the TLS 1.3 client profile with X25519MLKEM768,
+	  AES-128-GCM, SHA-256, HMAC and Ed25519 verification.
+	  Rustls needs an allocator and a time source in the application.
 
 config LEANCRYPTO_ML_KEM_512
 	bool "ML-KEM-512"

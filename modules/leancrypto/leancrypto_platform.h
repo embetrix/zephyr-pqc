@@ -21,6 +21,11 @@
 #include <string.h>
 #include <sys/types.h>
 
+/* Picolibc does not define the Linux missing-key error used by leancrypto */
+#ifndef ENOKEY
+#define ENOKEY 126
+#endif
+
 #define LC_PURE __attribute__((pure))
 #define lc_member_size(type, member) sizeof(((type *)0)->member)
 #define SYSV_ABI

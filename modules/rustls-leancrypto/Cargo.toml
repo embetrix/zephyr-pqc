@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Embetrix Embedded Systems Solutions <ayoub.zaki@embetrix.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "zephyr-rustls-leancrypto"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+rustls = { version = "=0.23.49", default-features = false, features = ["custom-provider"] }
+zeroize = { version = "1.8", default-features = false, features = ["alloc"] }
